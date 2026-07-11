@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "ABXVBmGSN88=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\stive\\Documents\\JALA\\SEMESTER 6\\MODULE 1\\Programming 6\\capstone-tanks\\BattleTanks-Backend\\BattleTanks-Backend.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\stive\\.nuget\\packages\\microsoft.aspnetcore.openapi\\9.0.9\\microsoft.aspnetcore.openapi.9.0.9.nupkg.sha512",
+    "C:\\Users\\stive\\.nuget\\packages\\microsoft.openapi\\1.6.17\\microsoft.openapi.1.6.17.nupkg.sha512"
+  ],
+  "logs": []
+}

@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: capstone-tanks-db
+    environment:
+      POSTGRES_DB: battle_tanks
+      POSTGRES_USER: battletanks
+      POSTGRES_PASSWORD: Tanks123!
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - battle_net
+
+  redis:
+    image: redis:7
+    container_name: capstone-tanks-cache
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    networks:
+      - battle_net
+
+volumes:
+  pgdata:
+  redisdata:
+
+networks:
+  battle_net:
+    driver: bridge
