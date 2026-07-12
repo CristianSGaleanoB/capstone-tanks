@@ -7,16 +7,16 @@ public class GameHub : Hub
     public async Task JoinGame(string playerName)
     {
         await Groups.AddToGroupAsync(Context.ConnectionId, "GameRoom");
-        await Clients.OthersInGroup("GameRoom").SendAsync("PlayerJoined", playerName);
+        await Clients.Group("GameRoom").SendAsync("PlayerJoined", playerName);
     }
 
     public async Task Move(string playerName, string direction)
     {
-        await Clients.OthersInGroup("GameRoom").SendAsync("PlayerMoved", playerName, direction);
+        await Clients.Group("GameRoom").SendAsync("PlayerMoved", playerName, direction);
     }
 
     public async Task Shoot(string playerName)
     {
-        await Clients.OthersInGroup("GameRoom").SendAsync("PlayerShot", playerName);
+        await Clients.Group("GameRoom").SendAsync("PlayerShot", playerName);
     }
 }

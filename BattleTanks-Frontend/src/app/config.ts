@@ -1,0 +1,1 @@
+export const HUB_URL = "http://localhost:5157/gamehub";
