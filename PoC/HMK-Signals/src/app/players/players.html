@@ -1,0 +1,45 @@
+<h2>SignalStore - Players Demo</h2>
+
+<div class="controls">
+  <input
+    type="text"
+    placeholder="Player name..."
+    [value]="newPlayerName"
+    #nameInput
+    (input)="newPlayerName = nameInput.value"
+    (keydown.enter)="addPlayer()"
+  />
+  <button (click)="addPlayer()">Add Player</button>
+</div>
+
+<div class="summary">
+  <p><strong>Players online:</strong> {{ store.playerCount() }}</p>
+  @if (store.topPlayer(); as top) {
+    <p><strong>Top player:</strong> {{ top.name }} ({{ top.score }} pts)</p>
+  }
+  @if (store.selectedPlayer(); as sel) {
+    <p><strong>Selected:</strong> {{ sel.name }} | Health: {{ sel.health }} | Position: ({{ sel.x }}, {{ sel.y }})</p>
+  }
+</div>
+
+<div class="player-list">
+  @for (player of store.players(); track player.id) {
+    <div class="player-card" [class.selected]="store.selectedId() === player.id">
+      <h3>{{ player.name }}</h3>
+      <p>Score: {{ player.score }} | Health: {{ player.health }} | Position: ({{ player.x }}, {{ player.y }})</p>
+
+      <div class="actions">
+        <button (click)="selectPlayer(player.id)">Select</button>
+        <button (click)="addScore(player.id, 10)">+10 Score</button>
+        <button (click)="damagePlayer(player.id)">Damage -25</button>
+        <button (click)="movePlayer(player.id, 0, -1)">Up</button>
+        <button (click)="movePlayer(player.id, 0, 1)">Down</button>
+        <button (click)="movePlayer(player.id, -1, 0)">Left</button>
+        <button (click)="movePlayer(player.id, 1, 0)">Right</button>
+        <button class="danger" (click)="removePlayer(player.id)">Remove</button>
+      </div>
+    </div>
+  } @empty {
+    <p class="empty">No players yet. Add one above!</p>
+  }
+</div>

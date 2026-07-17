@@ -14,5 +14,10 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./settings/settings').then(m => m.Settings),
   },
+  {
+    path: 'players',
+    canActivate: [authGuard],
+    loadComponent: () => import('./players/players').then(m => m.Players),
+  },
   { path: '**', redirectTo: 'login' },
 ];
