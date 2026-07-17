@@ -1,0 +1,8 @@
+<h1>Settings</h1>
+
+@if (authService.isAdmin()) {
+  <p>You can change the theme color here (admin only).</p>
+  <input type="color" />
+} @else {
+  <p>Only admins can access settings.</p>
+}

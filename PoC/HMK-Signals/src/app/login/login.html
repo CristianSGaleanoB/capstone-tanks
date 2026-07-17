@@ -1,0 +1,19 @@
+@if (form.invalid && (form.touched || form.dirty)) {
+  <p class="error">Please fill all fields correctly</p>
+}
+
+<form [formGroup]="form" (ngSubmit)="login()">
+  <input formControlName="email" placeholder="Email" type="email" />
+
+  @if (form.controls.email.invalid && form.controls.email.touched) {
+    <small class="error">Valid email required</small>
+  }
+
+  <input formControlName="password" placeholder="Password" type="password" />
+
+  @if (form.controls.password.invalid && form.controls.password.touched) {
+    <small class="error">Min 3 characters</small>
+  }
+
+  <button type="submit" [disabled]="form.invalid">Login</button>
+</form>

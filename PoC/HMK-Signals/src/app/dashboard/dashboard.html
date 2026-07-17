@@ -1,0 +1,31 @@
+<h1>Dashboard</h1>
+
+<p>Role: <strong>{{ authService.auth().rol }}</strong></p>
+
+@if (authService.isAdmin()) {
+  <p class="admin-badge">Admin — you can change theme color in Settings</p>
+}
+
+<h2>Colombia Matches</h2>
+
+@for (match of matches; track $index) {
+  <div class="match">
+    <span>{{ match.team1 }} {{ match.score1 }} - {{ match.score2 }} {{ match.team2 }}</span>
+
+    @switch (true) {
+      @case (match.score1 > match.score2) {
+        <span class="result win">Win</span>
+      }
+      @case (match.score1 === match.score2) {
+        <span class="result draw">Draw</span>
+      }
+      @default {
+        <span class="result lose">Lose</span>
+      }
+    }
+  </div>
+} @empty {
+  <p>No matches yet</p>
+}
+
+<button (click)="logout()">Logout</button>
