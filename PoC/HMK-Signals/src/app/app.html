@@ -1,7 +1,10 @@
 <nav>
-  <a routerLink="/login">Login</a>
-  <a routerLink="/dashboard">Dashboard</a>
-  <a routerLink="/settings">Settings</a>
+  @if (isAuthenticated) {
+    <a routerLink="/dashboard">Dashboard</a>
+    <a routerLink="/settings">Settings</a>
+  } @else {
+    <a routerLink="/login">Login</a>
+  }
 </nav>
 
 <router-outlet />
