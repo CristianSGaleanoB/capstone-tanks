@@ -123,8 +123,7 @@ Igual que game-canvas: eliminé `Store`, `selectPlayers` y el `computed` de `gam
 ```bash
 pnpm test
 ```
-
-![[Pasted image 20260719164053.png]]
+![alt text](images/Pasted%20image%2020260719164053.png)
 
 ## 5. Resultado
 
