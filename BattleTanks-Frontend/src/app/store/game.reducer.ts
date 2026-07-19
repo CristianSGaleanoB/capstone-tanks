@@ -1,5 +1,5 @@
 import { createReducer, on } from "@ngrx/store";
-import { addPlayer, movePlayer, removePlayer, shootPlayer } from "./game.actions";
+import { addPlayer, movePlayer, removePlayer, setPlayers, shootPlayer } from "./game.actions";
 
 export interface Player {
   name: string;
@@ -11,15 +11,28 @@ export interface GameState {
   players: Player[];
 }
 
+const SPAWN_POINTS = [
+  { x: 1, y: 1 },
+  { x: 18, y: 1 },
+  { x: 1, y: 13 },
+  { x: 18, y: 13 },
+];
+
 export const initialState: GameState = {
   players: []
 };
+
+function spawnPointFor(index: number): { x: number; y: number } {
+  return SPAWN_POINTS[index] ?? { x: 5, y: 3 };
+}
 
 export const gameReducer = createReducer(
   initialState,
   on(addPlayer, (state, { playerName }) => ({
     ...state,
-    players: [...state.players, { name: playerName, x: 5, y: 3 }]
+    players: state.players.some(p => p.name === playerName)
+      ? state.players
+      : [...state.players, { name: playerName, ...spawnPointFor(state.players.length) }]
   })),
   on(movePlayer, (state, { playerName, direction }) => ({
     ...state,
@@ -29,11 +42,13 @@ export const gameReducer = createReducer(
         : player
     )
   })),
-  on(shootPlayer, (state, {playerName}) => ({
-    ...state
-  })),
+  on(shootPlayer, (state) => state),
   on(removePlayer, (state, { playerName }) => ({
     ...state,
     players: state.players.filter(player => player.name !== playerName)
+  })),
+  on(setPlayers, (state, { playerNames }) => ({
+    ...state,
+    players: playerNames.map((name, i) => ({ name, ...spawnPointFor(i) }))
   }))
 );

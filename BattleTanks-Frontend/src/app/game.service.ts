@@ -1,10 +1,11 @@
-import { Injectable } from "@angular/core";
+import { Injectable, signal } from "@angular/core";
 import { HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
 import { HUB_URL } from "./config";
 
 @Injectable({ providedIn: 'root'})
 export class GameService {
     private hubConnection! : HubConnection;
+    readonly playerName = signal('');
 
     startConnection(): Promise<void> {
         this.hubConnection = new HubConnectionBuilder()
@@ -43,5 +44,22 @@ export class GameService {
         this.hubConnection.on("PlayerShot", callback);
     }
 
+    sendMessage(playerName: string, message: string): void {
+        this.hubConnection.invoke("SendMessage", playerName, message);
+    }
 
+    onPlayerMessage(callback: (playerName: string, message: string) => void): void {
+        this.hubConnection.off("PlayerMessage");
+        this.hubConnection.on("PlayerMessage", callback);
+    }
+
+    onPlayerList(callback: (playerNames: string[]) => void): void {
+        this.hubConnection.off("PlayerList");
+        this.hubConnection.on("PlayerList", callback);
+    }
+
+    onPlayerLeft(callback: (playerName: string) => void): void {
+        this.hubConnection.off("PlayerLeft");
+        this.hubConnection.on("PlayerLeft", callback);
+    }
 }

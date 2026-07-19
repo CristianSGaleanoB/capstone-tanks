@@ -1,0 +1,62 @@
+@if (!joined()) {
+  <div class="join-screen">
+    <h2>Enter the Battle</h2>
+    <div class="join-form">
+      <input
+        type="text"
+        placeholder="Your name..."
+        [value]="playerName()"
+        #nameInput
+        (input)="playerName.set(nameInput.value)"
+        (keydown.enter)="join()"
+      />
+      <button (click)="join()">Join Game</button>
+    </div>
+  </div>
+}
+
+@if (joined()) {
+  <div class="lobby">
+    <aside class="player-list">
+      <h3>Players ({{ players().length }})</h3>
+      @for (player of players(); track player.name) {
+        <div class="player">
+          <span class="indicator"></span>
+          {{ player.name }}
+        </div>
+      } @empty {
+        <p class="empty">Waiting for players...</p>
+      }
+
+      @if (gameStarted()) {
+        <p class="ready">Ready to battle!</p>
+      } @else {
+        <p class="waiting">Waiting for more players...</p>
+      }
+    </aside>
+
+    <section class="chat">
+      <h3>Chat</h3>
+      <div class="messages">
+        @for (msg of messages(); track $index) {
+          <div class="msg">
+            <strong>{{ msg.playerName }}:</strong> {{ msg.message }}
+          </div>
+        } @empty {
+          <p class="empty">No messages yet</p>
+        }
+      </div>
+      <div class="chat-input">
+        <input
+          type="text"
+          placeholder="Type a message..."
+          [value]="chatMessage()"
+          #chatInput
+          (input)="chatMessage.set(chatInput.value)"
+          (keydown.enter)="sendMessage()"
+        />
+        <button (click)="sendMessage()">Send</button>
+      </div>
+    </section>
+  </div>
+}

@@ -19,3 +19,8 @@ export const removePlayer = createAction(
   "[Game] Remove Player",
   props<{ playerName: string }>()
 );
+
+export const setPlayers = createAction(
+  "[Game] Set Players",
+  props<{ playerNames: string[] }>()
+);

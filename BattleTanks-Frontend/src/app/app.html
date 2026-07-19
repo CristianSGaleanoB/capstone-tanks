@@ -1,3 +1,5 @@
-<app-tank></app-tank>
-
-<router-outlet />
+@if (gameStarted()) {
+  <app-game-canvas />
+} @else {
+  <app-waiting-room />
+}
