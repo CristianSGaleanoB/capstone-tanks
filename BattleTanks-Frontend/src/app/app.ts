@@ -1,8 +1,6 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { GameService } from './game.service';
-import { Store } from '@ngrx/store';
-import { addPlayer, movePlayer, removePlayer, setPlayers, shootPlayer } from './store/game.actions';
-import { selectPlayers } from './store/game.selector';
+import { GameStore } from './store/game.store';
 import { WaitingRoom } from './waiting-room/waiting-room';
 import { GameCanvas } from './game-canvas/game-canvas';
 
@@ -14,32 +12,29 @@ import { GameCanvas } from './game-canvas/game-canvas';
 })
 export class App implements OnInit {
   private readonly gameService = inject(GameService);
-  private readonly store = inject(Store);
-
-  private readonly playersSignal = this.store.selectSignal(selectPlayers);
-  readonly gameStarted = computed(() => this.playersSignal().length > 2);
+  readonly store = inject(GameStore);
 
   ngOnInit(): void {
     this.gameService.startConnection()
       .then(() => {
         this.gameService.onPlayerJoined((playerName) => {
-          this.store.dispatch(addPlayer({ playerName }))
+          this.store.addPlayer(playerName);
         });
 
         this.gameService.onPlayerMoved((playerName, direction) => {
-          this.store.dispatch(movePlayer({ playerName, direction }))
+          this.store.movePlayer(playerName, direction);
         });
 
-        this.gameService.onPlayerShot((playerName) => {
-          this.store.dispatch(shootPlayer({ playerName }))
+        this.gameService.onPlayerShot(() => {
+          // no-op for now
         });
 
         this.gameService.onPlayerList((playerNames) => {
-          this.store.dispatch(setPlayers({ playerNames }))
+          this.store.setPlayers(playerNames);
         });
 
         this.gameService.onPlayerLeft((playerName) => {
-          this.store.dispatch(removePlayer({ playerName }))
+          this.store.removePlayer(playerName);
         });
       });
   }

@@ -1,7 +1,6 @@
-import { Component, signal, computed, inject } from '@angular/core';
-import { Store } from '@ngrx/store';
-import { selectPlayers } from '../store/game.selector';
+import { Component, signal, inject } from '@angular/core';
 import { GameService } from '../game.service';
+import { GameStore } from '../store/game.store';
 
 @Component({
   selector: 'app-waiting-room',
@@ -10,15 +9,13 @@ import { GameService } from '../game.service';
   styleUrl: './waiting-room.scss',
 })
 export class WaitingRoom {
-  private readonly store = inject(Store);
   private readonly gameService = inject(GameService);
+  readonly store = inject(GameStore);
 
-  readonly players = this.store.selectSignal(selectPlayers);
   readonly playerName = signal('');
   readonly joined = signal(false);
   readonly messages = signal<{ playerName: string; message: string }[]>([]);
   readonly chatMessage = signal('');
-  readonly gameStarted = computed(() => this.players().length >= 2);
 
   join(): void {
     const name = this.playerName().trim();

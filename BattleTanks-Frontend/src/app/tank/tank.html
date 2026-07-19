@@ -1,5 +1,5 @@
 <div class="battlefield">
-  @for (player of player$ | async; track player.name) {
+  @for (player of store.players(); track player.name) {
     <div
       class="tank"
       [style.left.px]="player.x * 50"

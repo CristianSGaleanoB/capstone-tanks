@@ -18,8 +18,8 @@
 @if (joined()) {
   <div class="lobby">
     <aside class="player-list">
-      <h3>Players ({{ players().length }})</h3>
-      @for (player of players(); track player.name) {
+      <h3>Players ({{ store.playerCount() }})</h3>
+      @for (player of store.players(); track player.name) {
         <div class="player">
           <span class="indicator"></span>
           {{ player.name }}
@@ -28,7 +28,7 @@
         <p class="empty">Waiting for players...</p>
       }
 
-      @if (gameStarted()) {
+      @if (store.gameStarted()) {
         <p class="ready">Ready to battle!</p>
       } @else {
         <p class="waiting">Waiting for more players...</p>

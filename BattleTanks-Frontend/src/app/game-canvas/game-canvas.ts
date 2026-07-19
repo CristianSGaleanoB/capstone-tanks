@@ -1,7 +1,6 @@
 import { Component, effect, ElementRef, HostListener, inject, viewChild } from '@angular/core';
-import { Store } from '@ngrx/store';
-import { selectPlayers } from '../store/game.selector';
 import { GameService } from '../game.service';
+import { GameStore } from '../store/game.store';
 
 @Component({
   selector: 'app-game-canvas',
@@ -11,10 +10,8 @@ import { GameService } from '../game.service';
 })
 export class GameCanvas {
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('gameCanvas');
-  private readonly store = inject(Store);
+  readonly store = inject(GameStore);
   private readonly gameService = inject(GameService);
-
-  readonly players = this.store.selectSignal(selectPlayers);
 
   constructor() {
     effect(() => {
@@ -35,7 +32,6 @@ export class GameCanvas {
     ctx.fillStyle = '#2d5a27';
     ctx.fillRect(0, 0, w, h);
 
-
     ctx.strokeStyle = '#3a7a33';
     ctx.lineWidth = 1;
     for (let x = 0; x <= w; x += 40) {
@@ -51,20 +47,16 @@ export class GameCanvas {
       ctx.stroke();
     }
 
-
-    for (const player of this.players()) {
+    for (const player of this.store.players()) {
       const px = player.x * 40;
       const py = player.y * 40;
-
 
       ctx.fillStyle = '#e85d04';
       ctx.fillRect(px + 4, py + 4, 32, 32);
 
-
       ctx.strokeStyle = '#b04400';
       ctx.lineWidth = 2;
       ctx.strokeRect(px + 4, py + 4, 32, 32);
-
 
       ctx.beginPath();
       ctx.moveTo(px + 20, py + 4);
