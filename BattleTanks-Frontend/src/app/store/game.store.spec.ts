@@ -124,4 +124,86 @@ describe('GameStore', () => {
     // gameStarted should be true when 2+ players
     expect(store.gameStarted()).toBe(true);
   });
+
+  it('should give each player a distinct spawn point when set from a list', () => {
+    const store = setup();
+
+    store.setPlayers(['A', 'B', 'C']);
+
+    expect(store.players()[0]).toMatchObject({ x: 1, y: 1 });
+    expect(store.players()[1]).toMatchObject({ x: 18, y: 1 });
+    expect(store.players()[2]).toMatchObject({ x: 1, y: 13 });
+  });
+
+  describe('addScore', () => {
+    it('should add points to the matching player', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+      store.addPlayer('Player2');
+
+      store.addScore('Player1', 10);
+
+      expect(store.players()[0].score).toBe(10);
+      expect(store.players()[1].score).toBe(0);
+    });
+
+    it('should accumulate score across multiple calls', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+
+      store.addScore('Player1', 10);
+      store.addScore('Player1', 5);
+
+      expect(store.players()[0].score).toBe(15);
+    });
+  });
+
+  describe('damageTank', () => {
+    it('should reduce health by the given amount', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+
+      store.damageTank('Player1', 2);
+
+      expect(store.players()[0].health).toBe(3);
+    });
+
+    it('should mark the tank as hurt when health drops but stays above zero', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+
+      store.damageTank('Player1', 2);
+
+      expect(store.players()[0].tankState).toBe('hurt');
+    });
+
+    it('should mark the tank as destroyed when health reaches zero', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+
+      store.damageTank('Player1', 5);
+
+      expect(store.players()[0].health).toBe(0);
+      expect(store.players()[0].tankState).toBe('destroyed');
+    });
+
+    it('should not let health go below zero', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+
+      store.damageTank('Player1', 999);
+
+      expect(store.players()[0].health).toBe(0);
+    });
+
+    it('should not affect other players', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+      store.addPlayer('Player2');
+
+      store.damageTank('Player1', 2);
+
+      expect(store.players()[1].health).toBe(5);
+    });
+  });
 });

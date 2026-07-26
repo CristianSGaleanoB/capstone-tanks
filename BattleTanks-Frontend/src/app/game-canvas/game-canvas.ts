@@ -88,6 +88,8 @@ export class GameCanvas {
     const direction = map[event.key];
     if (direction) {
       this.gameService.sendMove(this.gameService.playerName(), direction);
+    }else if(event.key === 'e' || event.key === 'E'  ){
+      this.store.addScore(this.gameService.playerName(), 10);
     }
   }
 }

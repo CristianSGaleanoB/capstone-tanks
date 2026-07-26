@@ -7,10 +7,21 @@ import {
   patchState,
 } from '@ngrx/signals';
 
+type Direction = 'up' | 'down' | 'left' | 'right' ;
+type TankState = 'alive' | 'destroyed' | 'hurt' | 'respawning';
+
+
 export interface Player {
   name: string;
+  direction: Direction;
   x: number;
   y: number;
+  health: number;
+  maxHealth: number;
+  ammo: number;
+  maxAmmo: number;
+  score: number;
+  tankState: TankState;
 }
 
 export interface GameState {
@@ -32,6 +43,20 @@ function spawnPointFor(index: number): { x: number; y: number } {
   return SPAWN_POINTS[index] ?? { x: 5, y: 3 };
 }
 
+function createPlayer(name: string, index: number): Player {
+  return {
+    name,
+    ...spawnPointFor(index),
+    direction: 'up',
+    health: 5,
+    maxHealth: 5,
+    ammo: 3,
+    maxAmmo: 3,
+    score: 0,
+    tankState: 'alive',
+  }
+}
+
 export const GameStore = signalStore(
   { providedIn: 'root' },
 
@@ -49,7 +74,7 @@ export const GameStore = signalStore(
       patchState(store, {
         players: [
           ...store.players(),
-          { name: playerName, ...spawnPointFor(store.players().length) },
+          createPlayer(playerName, store.players().length)
         ],
       });
     },
@@ -80,10 +105,31 @@ export const GameStore = signalStore(
 
     setPlayers(playerNames: string[]): void {
       patchState(store, {
-        players: playerNames.map((name, i) => ({
-          name,
-          ...spawnPointFor(i),
-        })),
+        players: playerNames.map((name, i) => createPlayer(name, i)),
+      });
+    },
+
+    addScore(playerName: string, points: number): void {
+      patchState(store, {
+        players: store.players().map((p) =>
+          p.name === playerName
+            ? { ...p, score: p.score + points }
+            : p
+        ),
+      });
+    },
+
+    damageTank(playerName: string, amount: number): void {
+      patchState(store, {
+        players: store.players().map((p) => {
+          if (p.name !== playerName) return p;
+          const health = Math.max(0, p.health - amount);
+          return {
+            ...p,
+            health,
+            tankState: health <= 0 ? 'destroyed' : health < p.maxHealth ? 'hurt' : p.tankState,
+          };
+        }),
       });
     },
   }))
