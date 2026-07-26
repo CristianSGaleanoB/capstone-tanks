@@ -3,8 +3,6 @@
 **Cristian Galeano**
 **26-07-2026**
 
-Este documento sigue los 3 puntos de la guía de la actividad.
-
 ## 1. Componente principal del juego
 
 **Archivo:** `src/app/game-canvas/game-canvas.ts`
