@@ -91,6 +91,7 @@ export const GameStore = signalStore(
           p.name === playerName
             ? {
                 ...p,
+                direction: direction as Direction,
                 x:
                   p.x +
                   (direction === 'right' ? 1 : direction === 'left' ? -1 : 0),
@@ -118,6 +119,28 @@ export const GameStore = signalStore(
         ),
       });
     },
+
+    useAmmo(playerName: string): void {
+      patchState(store, {
+        players: store.players().map((p) =>
+          p.name === playerName
+            ? { 
+              ...p, 
+              ammo: p.ammo <= 0 ? p.ammo : p.ammo - 1 }
+            : p
+        ),
+      });
+    },
+
+    regenAmmo(): void {
+      patchState(store, {
+        players: store.players().map((p) => ({
+          ...p,
+          ammo: Math.min(p.maxAmmo, p.ammo + 1),
+        })),
+      });
+    },
+
 
     damageTank(playerName: string, amount: number): void {
       patchState(store, {

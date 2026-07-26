@@ -206,4 +206,50 @@ describe('GameStore', () => {
       expect(store.players()[1].health).toBe(5);
     });
   });
+
+  describe('useAmmo', () => {
+    it('should reduce ammo by 1', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+
+      store.useAmmo('Player1');
+
+      expect(store.players()[0].ammo).toBe(2);
+    });
+
+    it('should not let ammo go below 0', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+
+      store.useAmmo('Player1');
+      store.useAmmo('Player1');
+      store.useAmmo('Player1');
+      store.useAmmo('Player1');
+
+      expect(store.players()[0].ammo).toBe(0);
+    });
+  });
+
+  describe('regenAmmo', () => {
+    it('should add 1 ammo to every player', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+      store.addPlayer('Player2');
+      store.useAmmo('Player1');
+
+      store.regenAmmo();
+
+      expect(store.players()[0].ammo).toBe(3);
+      expect(store.players()[1].ammo).toBe(3);
+    });
+
+    it('should not let ammo go above maxAmmo', () => {
+      const store = setup();
+      store.addPlayer('Player1');
+
+      store.regenAmmo();
+
+      expect(store.players()[0].ammo).toBe(3);
+    });
+  });
 });
