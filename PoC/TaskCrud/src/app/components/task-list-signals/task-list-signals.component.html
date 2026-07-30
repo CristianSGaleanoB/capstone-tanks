@@ -1,0 +1,35 @@
+<div>
+  <h1>TaskCrud</h1>
+
+  @if (store.loading()) {
+    <p>Cargando...</p>
+  }
+
+  <!-- error -->
+  @if (store.error(); as error) {
+    <p style="color: red">{{ error }}</p>
+  }
+
+  <!-- counts -->
+  <p>
+    Total: {{ store.todosCounts().total }} 
+    | Completadas: {{ store.todosCounts().completed }} 
+    | Activas: {{ store.todosCounts().active }}
+  </p>
+ 
+
+  <!-- add form -->
+  <input #titleInput type="text" placeholder="Nueva tarea" />
+  <button (click)="addTodo(titleInput.value)">Agregar</button>
+
+  <!-- list -->
+  <ul>
+    @for (todo of store.todos(); track todo.id) {
+      <li>
+        <input type="checkbox" [checked]="todo.done" (change)="toggleTodo(todo.id)" />
+        <span [style.text-decoration]="todo.done ? 'line-through' : 'none'">{{ todo.title }}</span>
+        <button (click)="deleteTodo(todo.id)">✕</button>
+      </li>
+    }
+  </ul>
+</div>

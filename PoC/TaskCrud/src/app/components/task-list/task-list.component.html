@@ -1,0 +1,32 @@
+<div>
+  <h1>TaskCrud</h1>
+
+  @if (loading$ | async) {
+    <p>Cargando...</p>
+  }
+
+  <!-- error -->
+  @if (error$ | async; as error) {
+    <p style="color: red">{{ error }}</p>
+  }
+
+  <!-- counts -->
+  @if (counts$ | async; as counts) {
+    <p>Total: {{ counts.total }} | Completadas: {{ counts.completed }} | Activas: {{ counts.active }}</p>
+  }
+
+  <!-- add form -->
+  <input #titleInput type="text" placeholder="Nueva tarea" />
+  <button (click)="addTodo(titleInput.value)">Agregar</button>
+
+  <!-- list -->
+  <ul>
+    @for (todo of todos$ | async; track todo.id) {
+      <li>
+        <input type="checkbox" [checked]="todo.done" (change)="toggleTodo(todo.id)" />
+        <span [style.text-decoration]="todo.done ? 'line-through' : 'none'">{{ todo.title }}</span>
+        <button (click)="deleteTodo(todo.id)">✕</button>
+      </li>
+    }
+  </ul>
+</div>
