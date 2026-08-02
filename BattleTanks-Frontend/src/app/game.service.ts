@@ -17,8 +17,8 @@ export class GameService {
         .then(() => console.log("Hub connected"));
     }
 
-    joinGame(playerName: string): void {
-        this.hubConnection.invoke("JoinGame", playerName);
+    joinGame(playerName: string, roomId: number): Promise<boolean> {
+        return this.hubConnection.invoke<boolean>("JoinGame", playerName, roomId);
     }
 
     sendMove(playerName:string, direction: string): void {

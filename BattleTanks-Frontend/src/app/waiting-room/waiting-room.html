@@ -1,17 +1,86 @@
-@if (!joined()) {
+@if (!authed()) {
   <div class="join-screen">
-    <h2>Enter the Battle</h2>
-    <div class="join-form">
+    <h2>{{ authMode() === 'register' ? 'Crear cuenta' : 'Iniciar sesión' }}</h2>
+    <div class="join-form auth-form">
       <input
         type="text"
-        placeholder="Your name..."
-        [value]="playerName()"
-        #nameInput
-        (input)="playerName.set(nameInput.value)"
-        (keydown.enter)="join()"
+        placeholder="Usuario"
+        [value]="username()"
+        #usernameInput
+        (input)="username.set(usernameInput.value)"
       />
-      <button (click)="join()">Join Game</button>
+      <input
+        type="password"
+        placeholder="Contraseña"
+        [value]="password()"
+        #passwordInput
+        (input)="password.set(passwordInput.value)"
+        (keydown.enter)="submitAuth()"
+      />
+      @if (authMode() === 'register') {
+        <input
+          type="email"
+          placeholder="Email"
+          [value]="email()"
+          #emailInput
+          (input)="email.set(emailInput.value)"
+        />
+      }
+      <button (click)="submitAuth()">
+        {{ authMode() === 'register' ? 'Registrarme' : 'Entrar' }}
+      </button>
+      <button class="link-button" (click)="toggleAuthMode()">
+        {{ authMode() === 'register' ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate' }}
+      </button>
+      @if (authError()) {
+        <p class="error">{{ authError() }}</p>
+      }
     </div>
+  </div>
+}
+
+@if (authed() && !joined()) {
+  <div class="rooms-screen">
+    <h2>Salas disponibles</h2>
+
+    <div class="create-room">
+      <input
+        type="text"
+        placeholder="Nombre del mapa"
+        [value]="newRoomMap()"
+        #mapInput
+        (input)="newRoomMap.set(mapInput.value)"
+      />
+      <button (click)="createRoom()">Crear sala</button>
+    </div>
+
+    @if (roomError()) {
+      <p class="error">{{ roomError() }}</p>
+    }
+
+    <div class="room-list">
+      @for (room of rooms(); track room.id) {
+        <div class="room-card">
+          <div>
+            <strong>Sala #{{ room.id }}</strong> · {{ room.mapName }}
+            <span class="room-status">{{ room.status }}</span>
+          </div>
+          <div>{{ room.playerCount }} / {{ room.maxPlayers }} jugadores</div>
+          <button (click)="joinRoom(room.id)">Unirse y entrar a la partida</button>
+        </div>
+      } @empty {
+        <p class="empty">Todavía no hay salas. Crea la primera.</p>
+      }
+    </div>
+
+    @if (benchmarks().length) {
+      <div class="benchmarks">
+        <h4>Tiempos de respuesta (últimas llamadas)</h4>
+        @for (b of benchmarks(); track $index) {
+          <p>{{ b.endpoint }}: {{ b.ms }} ms</p>
+        }
+      </div>
+    }
   </div>
 }
 
