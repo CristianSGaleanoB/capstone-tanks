@@ -60,7 +60,7 @@ namespace BattleTanks_Backend.Migrations
                     b.Property<int>("GamesPlayed")
                         .HasColumnType("integer");
 
-                    b.Property<string>("PasswordHash")
+                    b.Property<string>("KeycloakId")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -76,7 +76,7 @@ namespace BattleTanks_Backend.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Username")
+                    b.HasIndex("KeycloakId")
                         .IsUnique();
 
                     b.ToTable("Players");

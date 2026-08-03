@@ -4,6 +4,8 @@ namespace BattleTanks_Backend.Controllers.Dtos;
 
 public record CreateRoomRequest(string? MapName);
 
+public record ErrorResponse(string Message);
+
 public record RoomResponse(int Id, string MapName, string Status, int PlayerCount, int MaxPlayers)
 {
     public static RoomResponse From(GameSession session) => new(

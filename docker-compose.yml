@@ -23,6 +23,18 @@ services:
     networks:
       - battle_net
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: capstone-tanks-keycloak
+    command: start-dev
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8080:8080"
+    networks:
+      - battle_net
+
 volumes:
   pgdata:
   redisdata:

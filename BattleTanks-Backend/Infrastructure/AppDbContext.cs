@@ -16,7 +16,7 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Player>().HasIndex(p => p.Username).IsUnique();
+        modelBuilder.Entity<Player>().HasIndex(p => p.KeycloakId).IsUnique();
 
         modelBuilder.Entity<RoomPlayer>()
             .HasOne(rp => rp.GameSession)
