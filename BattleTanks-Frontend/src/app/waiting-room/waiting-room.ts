@@ -1,7 +1,10 @@
-import { Component, signal, inject } from '@angular/core';
+import { Component, signal, inject, computed, effect } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { KEYCLOAK_EVENT_SIGNAL } from 'keycloak-angular';
 import { GameService } from '../game.service';
 import { GameStore } from '../store/game.store';
+import { BulletsStore } from '../store/bullet.store';
+import { MapStore } from '../store/map.store';
 import { AuthService } from '../auth.service';
 import { RoomService, Room } from '../room.service';
 
@@ -20,19 +23,21 @@ export class WaitingRoom {
   private readonly gameService = inject(GameService);
   private readonly authService = inject(AuthService);
   private readonly roomService = inject(RoomService);
+  private readonly keycloakEvent = inject(KEYCLOAK_EVENT_SIGNAL);
+  private readonly bulletsStore = inject(BulletsStore);
+  private readonly mapStore = inject(MapStore);
   readonly store = inject(GameStore);
 
-  readonly playerName = signal('');
+  readonly authed = computed(() => {
+    this.keycloakEvent();
+    return this.authService.isLoggedIn();
+  });
+
+  readonly playerName = computed(() => this.authService.getUsername() ?? '');
+
   readonly joined = signal(false);
   readonly messages = signal<{ playerName: string; message: string }[]>([]);
   readonly chatMessage = signal('');
-
-  readonly authMode = signal<'register' | 'login'>('register');
-  readonly username = signal('');
-  readonly password = signal('');
-  readonly email = signal('');
-  readonly authed = signal(false);
-  readonly authError = signal<string | null>(null);
 
   readonly rooms = signal<Room[]>([]);
   readonly roomError = signal<string | null>(null);
@@ -40,36 +45,16 @@ export class WaitingRoom {
 
   readonly benchmarks = signal<Benchmark[]>([]);
 
-  toggleAuthMode(): void {
-    this.authMode.set(this.authMode() === 'register' ? 'login' : 'register');
-    this.authError.set(null);
+  constructor() {
+    effect(() => {
+      if (this.authed()) {
+        this.loadRooms();
+      }
+    });
   }
 
-  submitAuth(): void {
-    const username = this.username().trim();
-    const password = this.password().trim();
-    if (!username || !password) return;
-
-    this.authError.set(null);
-    const started = performance.now();
-
-    const request$ =
-      this.authMode() === 'register'
-        ? this.authService.register(username, password, this.email().trim())
-        : this.authService.login(username, password);
-
-    request$.subscribe({
-      next: () => {
-        this.recordBenchmark(`auth/${this.authMode()}`, started);
-        this.authed.set(true);
-        this.playerName.set(username);
-        this.loadRooms();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.recordBenchmark(`auth/${this.authMode()}`, started);
-        this.authError.set(this.extractErrorMessage(err));
-      },
-    });
+  login(): void {
+    this.authService.login();
   }
 
   loadRooms(): void {
@@ -119,7 +104,7 @@ export class WaitingRoom {
   }
 
   private enterLiveGame(roomId: number): void {
-    const name = this.playerName().trim();
+    const name = this.playerName();
     if (!name) return;
 
     this.gameService.joinGame(name, roomId).then((accepted) => {
@@ -134,6 +119,21 @@ export class WaitingRoom {
         this.messages.update((msgs) => [...msgs, { playerName, message }]);
       });
     });
+  }
+
+  leaveWaitingRoom(): void {
+    const roomId = this.gameService.getCurrentRoomId();
+    if (roomId !== null) {
+      this.roomService.leaveRoom(roomId).subscribe();
+    }
+
+    this.gameService.leaveGame();
+    this.store.reset();
+    this.bulletsStore.reset();
+    this.mapStore.reset();
+    this.joined.set(false);
+    this.messages.set([]);
+    this.loadRooms();
   }
 
   sendMessage(): void {

@@ -1,5 +1,6 @@
 using BattleTanks_Backend.Application;
 using BattleTanks_Backend.Controllers.Dtos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BattleTanks_Backend.Controllers;
@@ -9,12 +10,12 @@ namespace BattleTanks_Backend.Controllers;
 public class RoomController : ControllerBase
 {
     private readonly RoomService _roomService;
-    private readonly ITokenService _tokenService;
+    private readonly PlayerProvisioningService _playerProvisioningService;
 
-    public RoomController(RoomService roomService, ITokenService tokenService)
+    public RoomController(RoomService roomService, PlayerProvisioningService playerProvisioningService)
     {
         _roomService = roomService;
-        _tokenService = tokenService;
+        _playerProvisioningService = playerProvisioningService;
     }
 
     [HttpGet]
@@ -24,28 +25,22 @@ public class RoomController : ControllerBase
         return Ok(rooms.Select(RoomResponse.From));
     }
 
+    [Authorize]
     [HttpPost]
     public async Task<ActionResult<RoomResponse>> Create(CreateRoomRequest request)
     {
-        if (GetAuthenticatedPlayerId() is null)
-        {
-            return Unauthorized(new ErrorResponse("Se requiere iniciar sesión para crear una sala"));
-        }
+        await GetOrCreateCurrentPlayerAsync();
 
         var room = await _roomService.CreateRoomAsync(request.MapName);
         return Created(string.Empty, RoomResponse.From(room));
     }
 
+    [Authorize]
     [HttpPut("{id}/join")]
     public async Task<ActionResult<RoomResponse>> Join(int id)
     {
-        var playerId = GetAuthenticatedPlayerId();
-        if (playerId is null)
-        {
-            return Unauthorized(new ErrorResponse("Se requiere iniciar sesión para unirse a una sala"));
-        }
-
-        var result = await _roomService.JoinRoomAsync(id, playerId.Value);
+        var player = await GetOrCreateCurrentPlayerAsync();
+        var result = await _roomService.JoinRoomAsync(id, player.Id);
 
         return result.Outcome switch
         {
@@ -55,15 +50,21 @@ public class RoomController : ControllerBase
         };
     }
 
-    private int? GetAuthenticatedPlayerId()
+    [Authorize]
+    [HttpPost("{id}/leave")]
+    public async Task<IActionResult> Leave(int id)
     {
-        var header = Request.Headers.Authorization.ToString();
-        if (string.IsNullOrEmpty(header) || !header.StartsWith("Bearer "))
-        {
-            return null;
-        }
+        var player = await GetOrCreateCurrentPlayerAsync();
+        await _roomService.LeaveRoomAsync(id, player.Id);
+        return NoContent();
+    }
 
-        var token = header["Bearer ".Length..];
-        return _tokenService.ValidatePlayerToken(token);
+    private Task<Domain.Player> GetOrCreateCurrentPlayerAsync()
+    {
+        var keycloakId = User.FindFirst("sub")!.Value;
+        var username = User.FindFirst("preferred_username")?.Value ?? keycloakId;
+        var email = User.FindFirst("email")?.Value ?? string.Empty;
+
+        return _playerProvisioningService.GetOrCreateAsync(keycloakId, username, email);
     }
 }

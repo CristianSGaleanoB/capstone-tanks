@@ -23,5 +23,8 @@ export const BulletsStore = signalStore(
         bullets: store.bullets().map(b => b.id === id ? { ...b, x, y } : b),
       });
     },
+    reset(): void {
+      patchState(store, { bullets: [] });
+    },
   }))
 );

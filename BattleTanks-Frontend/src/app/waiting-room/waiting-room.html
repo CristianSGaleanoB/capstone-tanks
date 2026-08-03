@@ -1,40 +1,8 @@
 @if (!authed()) {
   <div class="join-screen">
-    <h2>{{ authMode() === 'register' ? 'Crear cuenta' : 'Iniciar sesión' }}</h2>
-    <div class="join-form auth-form">
-      <input
-        type="text"
-        placeholder="Usuario"
-        [value]="username()"
-        #usernameInput
-        (input)="username.set(usernameInput.value)"
-      />
-      <input
-        type="password"
-        placeholder="Contraseña"
-        [value]="password()"
-        #passwordInput
-        (input)="password.set(passwordInput.value)"
-        (keydown.enter)="submitAuth()"
-      />
-      @if (authMode() === 'register') {
-        <input
-          type="email"
-          placeholder="Email"
-          [value]="email()"
-          #emailInput
-          (input)="email.set(emailInput.value)"
-        />
-      }
-      <button (click)="submitAuth()">
-        {{ authMode() === 'register' ? 'Registrarme' : 'Entrar' }}
-      </button>
-      <button class="link-button" (click)="toggleAuthMode()">
-        {{ authMode() === 'register' ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate' }}
-      </button>
-      @if (authError()) {
-        <p class="error">{{ authError() }}</p>
-      }
+    <h2>Battle Tanks</h2>
+    <div class="join-form">
+      <button (click)="login()">Iniciar sesión con Keycloak</button>
     </div>
   </div>
 }
@@ -87,6 +55,7 @@
 @if (joined()) {
   <div class="lobby">
     <aside class="player-list">
+      <button class="leave-button" (click)="leaveWaitingRoom()">Salir de la sala</button>
       <h3>Players ({{ store.playerCount() }})</h3>
       @for (player of store.players(); track player.name) {
         <div class="player">

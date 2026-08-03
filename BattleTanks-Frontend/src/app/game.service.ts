@@ -2,10 +2,30 @@ import { Injectable, signal } from "@angular/core";
 import { HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
 import { HUB_URL } from "./config";
 
+export interface TankSnapshot {
+    playerName: string;
+    x: number;
+    y: number;
+    direction: string;
+    health: number;
+    ammo: number;
+    score: number;
+}
+
+export interface BlockPosition {
+    x: number;
+    y: number;
+}
+
 @Injectable({ providedIn: 'root'})
 export class GameService {
     private hubConnection! : HubConnection;
     readonly playerName = signal('');
+    private currentRoomId: number | null = null;
+
+    getCurrentRoomId(): number | null {
+        return this.currentRoomId;
+    }
 
     startConnection(): Promise<void> {
         this.hubConnection = new HubConnectionBuilder()
@@ -13,25 +33,47 @@ export class GameService {
         .withAutomaticReconnect()
         .build();
 
+        this.hubConnection.onreconnected(() => {
+            if (this.currentRoomId !== null && this.playerName()) {
+                this.hubConnection
+                    .invoke<boolean>("JoinGame", this.playerName(), this.currentRoomId)
+                    .catch((err) => console.error("No se pudo re-unir a la sala tras reconectar", err));
+            }
+        });
+
         return this.hubConnection.start()
         .then(() => console.log("Hub connected"));
     }
 
     joinGame(playerName: string, roomId: number): Promise<boolean> {
+        this.currentRoomId = roomId;
         return this.hubConnection.invoke<boolean>("JoinGame", playerName, roomId);
     }
 
-    sendMove(playerName:string, direction: string): void {
-        this.hubConnection.invoke("Move", playerName, direction);
+    leaveGame(): Promise<void> {
+        this.currentRoomId = null;
+        return this.hubConnection.invoke("LeaveGame")
+            .catch(err => console.error('LeaveGame failed', err));
+    }
+
+    sendMove(playerName: string, direction: string): void {
+        this.hubConnection.invoke("Move", playerName, direction)
+            .catch(err => console.error('Move failed', err));
     }
 
     sendShoot(playerName: string): void {
-        this.hubConnection.invoke("Shoot", playerName);
+        this.hubConnection.invoke("Shoot", playerName)
+            .catch(err => console.error('Shoot failed', err));
     }
 
-    spawnBullet(bulletId: string, ownerPlayerName: string, x: number, y: number, direction: string): void {
-        this.hubConnection.invoke("SpawnBullet", bulletId, ownerPlayerName, x, y, direction)
-            .catch(err => console.error('SpawnBullet failed, ¿reiniciaste el backend?', err));
+    onGameStateSnapshot(callback: (tanks: TankSnapshot[], destroyedBlocks: BlockPosition[]) => void): void {
+        this.hubConnection.off("GameStateSnapshot");
+        this.hubConnection.on("GameStateSnapshot", callback);
+    }
+
+    onTankMoved(callback: (playerName: string, x: number, y: number, direction: string, blocked: boolean) => void): void {
+        this.hubConnection.off("TankMoved");
+        this.hubConnection.on("TankMoved", callback);
     }
 
     onBulletSpawned(callback: (bulletId: string, ownerPlayerName: string, x: number, y: number, direction: string) => void): void {
@@ -39,27 +81,14 @@ export class GameService {
         this.hubConnection.on("BulletSpawned", callback);
     }
 
-    moveBullet(bulletId: string, x: number, y: number): void {
-        this.hubConnection.invoke("MoveBullet", bulletId, x, y)
-            .catch(err => console.error('MoveBullet failed, ¿reiniciaste el backend?', err));
-    }
-
     onBulletMoved(callback: (bulletId: string, x: number, y: number) => void): void {
         this.hubConnection.off("BulletMoved");
         this.hubConnection.on("BulletMoved", callback);
     }
 
-    removeBulletRemote(bulletId: string): void {
-        this.hubConnection.invoke("RemoveBullet", bulletId);
-    }
-
-    onBulletRemoved(callback: (bulletId: string) => void): void {
-        this.hubConnection.off("BulletRemoved");
-        this.hubConnection.on("BulletRemoved", callback);
-    }
-
-    destroyBlock(x: number, y: number): void {
-        this.hubConnection.invoke("DestroyBlock", x, y);
+    onBulletDestroyed(callback: (bulletId: string, reason: string) => void): void {
+        this.hubConnection.off("BulletDestroyed");
+        this.hubConnection.on("BulletDestroyed", callback);
     }
 
     onBlockDestroyed(callback: (x: number, y: number) => void): void {
@@ -67,61 +96,34 @@ export class GameService {
         this.hubConnection.on("BlockDestroyed", callback);
     }
 
-    tankHit(playerName: string, amount: number): void {
-        this.hubConnection.invoke("TankHit", playerName, amount);
-    }
-
-    onTankHit(callback: (playerName: string, amount: number) => void): void {
+    onTankHit(callback: (playerName: string, health: number) => void): void {
         this.hubConnection.off("TankHit");
         this.hubConnection.on("TankHit", callback);
     }
 
-    updateScoreRemote(playerName: string, points: number): void {
-        this.hubConnection.invoke("UpdateScore", playerName, points);
-    }
-
-    onScoreUpdated(callback: (playerName: string, points: number) => void): void {
+    onScoreUpdated(callback: (playerName: string, score: number) => void): void {
         this.hubConnection.off("ScoreUpdated");
         this.hubConnection.on("ScoreUpdated", callback);
     }
 
-    useAmmoRemote(playerName: string): void {
-        this.hubConnection.invoke("UseAmmo", playerName)
-            .catch(err => console.error('UseAmmo failed, ¿reiniciaste el backend?', err));
+    onAmmoUpdated(callback: (playerName: string, ammo: number) => void): void {
+        this.hubConnection.off("AmmoUpdated");
+        this.hubConnection.on("AmmoUpdated", callback);
     }
 
-    onAmmoUsed(callback: (playerName: string) => void): void {
-        this.hubConnection.off("AmmoUsed");
-        this.hubConnection.on("AmmoUsed", callback);
-    }
-
-    onPlayerJoined(callback: (playerName: string) => void): void {
+    onPlayerJoined(callback: (tank: TankSnapshot) => void): void {
         this.hubConnection.off("PlayerJoined");
         this.hubConnection.on("PlayerJoined", callback);
     }
 
-    onPlayerMoved(callback: (playerName: string, direction: string) => void): void {
-        this.hubConnection.off("PlayerMoved");
-        this.hubConnection.on("PlayerMoved", callback);
-    }
-
-    onPlayerShot(callback: (playerName: string) => void): void {
-        this.hubConnection.off("PlayerShot");
-        this.hubConnection.on("PlayerShot", callback);
-    }
-
     sendMessage(playerName: string, message: string): void {
-        this.hubConnection.invoke("SendMessage", playerName, message);
+        this.hubConnection.invoke("SendMessage", playerName, message)
+            .catch(err => console.error('SendMessage failed', err));
     }
 
     onPlayerMessage(callback: (playerName: string, message: string) => void): void {
         this.hubConnection.off("PlayerMessage");
         this.hubConnection.on("PlayerMessage", callback);
-    }
-
-    onPlayerList(callback: (playerNames: string[]) => void): void {
-        this.hubConnection.off("PlayerList");
-        this.hubConnection.on("PlayerList", callback);
     }
 
     onPlayerLeft(callback: (playerName: string) => void): void {

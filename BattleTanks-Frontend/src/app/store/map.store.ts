@@ -43,5 +43,19 @@ export const MapStore = signalStore(
         patchState(store, { cells });
       }
     },
+
+    applyDestroyedBlocks(blocks: { x: number; y: number }[]): void {
+      const cells = store.cells().map((row) => [...row]);
+      for (const { x, y } of blocks) {
+        if (cells[y]?.[x] === 2) {
+          cells[y][x] = 0;
+        }
+      }
+      patchState(store, { cells });
+    },
+
+    reset(): void {
+      patchState(store, { cells: buildInitialMap() });
+    },
   }))
 );

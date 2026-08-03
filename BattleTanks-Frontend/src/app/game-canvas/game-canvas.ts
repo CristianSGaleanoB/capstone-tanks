@@ -3,6 +3,7 @@ import { GameService } from '../game.service';
 import { GameStore } from '../store/game.store';
 import { MapStore } from '../store/map.store';
 import { BulletsStore } from '../store/bullet.store';
+import { RoomService } from '../room.service';
 
 @Component({
   selector: 'app-game-canvas',
@@ -16,63 +17,24 @@ export class GameCanvas {
   readonly bulletsStore = inject(BulletsStore)
   private readonly gameService = inject(GameService);
   private readonly mapStore = inject(MapStore);
+  private readonly roomService = inject(RoomService);
 
   constructor() {
     effect(() => {
       this.draw();
     });
-    setInterval(() => this.tickBullets(), 150);
-    setInterval(() => this.store.regenAmmo(), 2000);
   }
 
-  private tickBullets(): void {
-    const myName = this.gameService.playerName();
-    const dirVectors: Record<string, [number, number]> = {
-      up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
-    };
-
-    for (const bullet of this.bulletsStore.bullets()) {
-      if (bullet.ownerPlayerName !== myName) continue;
-
-      const [dx, dy] = dirVectors[bullet.direction];
-      const nx = bullet.x + dx;
-      const ny = bullet.y + dy;
-      const cell = this.mapStore.cells()[ny]?.[nx];
-
-      if (cell === undefined || cell === 1) {
-        this.bulletsStore.removeBullet(bullet.id);
-        this.gameService.removeBulletRemote(bullet.id);
-        continue;
-      }
-      if (cell === 2) {
-        this.mapStore.destroyBlock(nx, ny);
-        this.gameService.destroyBlock(nx, ny);
-        this.store.addScore(bullet.ownerPlayerName, 10);
-        this.gameService.updateScoreRemote(bullet.ownerPlayerName, 10);
-        this.bulletsStore.removeBullet(bullet.id);
-        this.gameService.removeBulletRemote(bullet.id);
-        continue;
-      }
-
-      const hitTank = this.store.players().find(
-        p => p.x === nx && p.y === ny && p.name !== bullet.ownerPlayerName
-      );
-      if (hitTank) {
-        const isKill = hitTank.health - 1 <= 0;
-        this.store.damageTank(hitTank.name, 1);
-        this.gameService.tankHit(hitTank.name, 1);
-        if (isKill) {
-          this.store.addScore(bullet.ownerPlayerName, 50);
-          this.gameService.updateScoreRemote(bullet.ownerPlayerName, 50);
-        }
-        this.bulletsStore.removeBullet(bullet.id);
-        this.gameService.removeBulletRemote(bullet.id);
-        continue;
-      }
-
-      this.bulletsStore.updateBullet(bullet.id, nx, ny);
-      this.gameService.moveBullet(bullet.id, nx, ny);
+  leaveGame(): void {
+    const roomId = this.gameService.getCurrentRoomId();
+    if (roomId !== null) {
+      this.roomService.leaveRoom(roomId).subscribe();
     }
+
+    this.gameService.leaveGame();
+    this.store.reset();
+    this.bulletsStore.reset();
+    this.mapStore.reset();
   }
 
   private draw(): void {
@@ -156,13 +118,6 @@ export class GameCanvas {
     }
   }
 
-  private canMoveTo(x: number, y: number): boolean {
-    const cell = this.mapStore.cells()[y]?.[x];
-    if (cell === undefined || cell === 1 || cell === 2) return false;
-    return !this.store.players().some(p => p.x === x && p.y === y);
-  }
-
-
   @HostListener('document:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
     const map: Record<string, string> = {
@@ -177,30 +132,12 @@ export class GameCanvas {
     };
 
     const direction = map[event.key];
-    
+
     if (direction) {
-      const me = this.store.players().find(p => p.name === this.gameService.playerName());
-      if (!me) return;
-      const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[direction as 'up'|'down'|'left'|'right'];
-      if (this.canMoveTo(me.x + dx, me.y + dy)) {
-        this.gameService.sendMove(this.gameService.playerName(), direction);
-      }
-    }  else if (event.code === 'Space') {
+      this.gameService.sendMove(this.gameService.playerName(), direction);
+    } else if (event.code === 'Space') {
       event.preventDefault();
-      const me = this.store.players().find(p => p.name === this.gameService.playerName());
-      if (me && me.ammo > 0) {
-        const bulletId = crypto.randomUUID();
-        this.bulletsStore.addBullet({
-          id: bulletId,
-          ownerPlayerName: me.name,
-          x: me.x,
-          y: me.y,
-          direction: me.direction,
-        });
-        this.gameService.spawnBullet(bulletId, me.name, me.x, me.y, me.direction);
-        this.store.useAmmo(me.name);
-        this.gameService.useAmmoRemote(me.name);
-      }
+      this.gameService.sendShoot(this.gameService.playerName());
     }
   }
 }

@@ -21,20 +21,17 @@ export class App implements OnInit {
   ngOnInit(): void {
     this.gameService.startConnection()
       .then(() => {
-        this.gameService.onPlayerJoined((playerName) => {
-          this.store.addPlayer(playerName);
+        this.gameService.onGameStateSnapshot((tanks, destroyedBlocks) => {
+          this.store.hydratePlayers(tanks);
+          this.mapStore.applyDestroyedBlocks(destroyedBlocks);
         });
 
-        this.gameService.onPlayerMoved((playerName, direction) => {
-          this.store.movePlayer(playerName, direction);
+        this.gameService.onPlayerJoined((tank) => {
+          this.store.upsertPlayer(tank);
         });
 
-        this.gameService.onPlayerShot(() => {
-          // no-op for now
-        });
-
-        this.gameService.onPlayerList((playerNames) => {
-          this.store.setPlayers(playerNames);
+        this.gameService.onTankMoved((playerName, x, y, direction) => {
+          this.store.movePlayer(playerName, x, y, direction);
         });
 
         this.gameService.onPlayerLeft((playerName) => {
@@ -55,7 +52,7 @@ export class App implements OnInit {
           this.bulletsStore.updateBullet(bulletId, x, y);
         });
 
-        this.gameService.onBulletRemoved((bulletId) => {
+        this.gameService.onBulletDestroyed((bulletId) => {
           this.bulletsStore.removeBullet(bulletId);
         });
 
@@ -63,16 +60,16 @@ export class App implements OnInit {
           this.mapStore.destroyBlock(x, y);
         });
 
-        this.gameService.onTankHit((playerName, amount) => {
-          this.store.damageTank(playerName, amount);
+        this.gameService.onTankHit((playerName, health) => {
+          this.store.damageTank(playerName, health);
         });
 
-        this.gameService.onScoreUpdated((playerName, points) => {
-          this.store.addScore(playerName, points);
+        this.gameService.onScoreUpdated((playerName, score) => {
+          this.store.addScore(playerName, score);
         });
 
-        this.gameService.onAmmoUsed((playerName) => {
-          this.store.useAmmo(playerName);
+        this.gameService.onAmmoUpdated((playerName, ammo) => {
+          this.store.setAmmo(playerName, ammo);
         });
       });
   }

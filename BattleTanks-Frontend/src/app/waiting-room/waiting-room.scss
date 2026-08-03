@@ -38,24 +38,6 @@
   }
 }
 
-.auth-form {
-  input {
-    margin-bottom: 0.5rem;
-  }
-
-  .link-button {
-    background: none;
-    color: #4caf50;
-    font-size: 0.85rem;
-    padding: 0.3rem;
-
-    &:hover {
-      background: none;
-      text-decoration: underline;
-    }
-  }
-}
-
 .error {
   color: #f44336;
   font-size: 0.9rem;
@@ -161,6 +143,21 @@
   background: #1a1a2e;
   padding: 1rem;
   border-radius: 8px;
+
+  .leave-button {
+    width: 100%;
+    background: #a11;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+    margin-bottom: 0.75rem;
+
+    &:hover {
+      background: #c22;
+    }
+  }
 
   h3 {
     color: #e0e0e0;

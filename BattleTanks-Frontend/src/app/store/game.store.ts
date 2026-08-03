@@ -7,9 +7,11 @@ import {
   patchState,
 } from '@ngrx/signals';
 
-type Direction = 'up' | 'down' | 'left' | 'right' ;
+type Direction = 'up' | 'down' | 'left' | 'right';
 type TankState = 'alive' | 'destroyed' | 'hurt' | 'respawning';
 
+const MAX_HEALTH = 5;
+const MAX_AMMO = 3;
 
 export interface Player {
   name: string;
@@ -24,37 +26,37 @@ export interface Player {
   tankState: TankState;
 }
 
+export interface PlayerSnapshot {
+  playerName: string;
+  x: number;
+  y: number;
+  direction: string;
+  health: number;
+  ammo: number;
+  score: number;
+}
+
 export interface GameState {
   players: Player[];
 }
-
-const SPAWN_POINTS = [
-  { x: 1, y: 1 },
-  { x: 18, y: 1 },
-  { x: 1, y: 13 },
-  { x: 18, y: 13 },
-];
 
 const initialState: GameState = {
   players: [],
 };
 
-function spawnPointFor(index: number): { x: number; y: number } {
-  return SPAWN_POINTS[index] ?? { x: 5, y: 3 };
-}
-
-function createPlayer(name: string, index: number): Player {
+function playerFromSnapshot(snapshot: PlayerSnapshot): Player {
   return {
-    name,
-    ...spawnPointFor(index),
-    direction: 'up',
-    health: 5,
-    maxHealth: 5,
-    ammo: 3,
-    maxAmmo: 3,
-    score: 0,
-    tankState: 'alive',
-  }
+    name: snapshot.playerName,
+    x: snapshot.x,
+    y: snapshot.y,
+    direction: snapshot.direction as Direction,
+    health: snapshot.health,
+    maxHealth: MAX_HEALTH,
+    ammo: snapshot.ammo,
+    maxAmmo: MAX_AMMO,
+    score: snapshot.score,
+    tankState: snapshot.health <= 0 ? 'destroyed' : snapshot.health < MAX_HEALTH ? 'hurt' : 'alive',
+  };
 }
 
 export const GameStore = signalStore(
@@ -68,14 +70,17 @@ export const GameStore = signalStore(
   })),
 
   withMethods((store) => ({
-    addPlayer(playerName: string): void {
-      if (store.players().some((p) => p.name === playerName)) return;
+    hydratePlayers(snapshots: PlayerSnapshot[]): void {
+      patchState(store, { players: snapshots.map(playerFromSnapshot) });
+    },
 
+    upsertPlayer(snapshot: PlayerSnapshot): void {
+      const player = playerFromSnapshot(snapshot);
+      const exists = store.players().some((p) => p.name === player.name);
       patchState(store, {
-        players: [
-          ...store.players(),
-          createPlayer(playerName, store.players().length)
-        ],
+        players: exists
+          ? store.players().map((p) => (p.name === player.name ? player : p))
+          : [...store.players(), player],
       });
     },
 
@@ -85,75 +90,47 @@ export const GameStore = signalStore(
       });
     },
 
-    movePlayer(playerName: string, direction: string): void {
+    movePlayer(playerName: string, x: number, y: number, direction: string): void {
       patchState(store, {
         players: store.players().map((p) =>
           p.name === playerName
-            ? {
-                ...p,
-                direction: direction as Direction,
-                x:
-                  p.x +
-                  (direction === 'right' ? 1 : direction === 'left' ? -1 : 0),
-                y:
-                  p.y +
-                  (direction === 'up' ? -1 : direction === 'down' ? 1 : 0),
-              }
+            ? { ...p, x, y, direction: direction as Direction }
             : p
         ),
       });
     },
 
-    setPlayers(playerNames: string[]): void {
-      patchState(store, {
-        players: playerNames.map((name, i) => createPlayer(name, i)),
-      });
-    },
-
-    addScore(playerName: string, points: number): void {
+    addScore(playerName: string, score: number): void {
       patchState(store, {
         players: store.players().map((p) =>
-          p.name === playerName
-            ? { ...p, score: p.score + points }
-            : p
+          p.name === playerName ? { ...p, score } : p
         ),
       });
     },
 
-    useAmmo(playerName: string): void {
+    setAmmo(playerName: string, ammo: number): void {
       patchState(store, {
         players: store.players().map((p) =>
-          p.name === playerName
-            ? { 
-              ...p, 
-              ammo: p.ammo <= 0 ? p.ammo : p.ammo - 1 }
-            : p
+          p.name === playerName ? { ...p, ammo } : p
         ),
       });
     },
 
-    regenAmmo(): void {
-      patchState(store, {
-        players: store.players().map((p) => ({
-          ...p,
-          ammo: Math.min(p.maxAmmo, p.ammo + 1),
-        })),
-      });
-    },
-
-
-    damageTank(playerName: string, amount: number): void {
+    damageTank(playerName: string, health: number): void {
       patchState(store, {
         players: store.players().map((p) => {
           if (p.name !== playerName) return p;
-          const health = Math.max(0, p.health - amount);
           return {
             ...p,
             health,
-            tankState: health <= 0 ? 'destroyed' : health < p.maxHealth ? 'hurt' : p.tankState,
+            tankState: health <= 0 ? 'destroyed' : health < p.maxHealth ? 'hurt' : 'alive',
           };
         }),
       });
+    },
+
+    reset(): void {
+      patchState(store, { players: [] });
     },
   }))
 );

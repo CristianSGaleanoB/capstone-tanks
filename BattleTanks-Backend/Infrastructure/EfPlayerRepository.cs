@@ -13,6 +13,9 @@ public class EfPlayerRepository : IPlayerRepository
         _context = context;
     }
 
+    public Task<Player?> GetByKeycloakIdAsync(string keycloakId) =>
+        _context.Players.FirstOrDefaultAsync(p => p.KeycloakId == keycloakId);
+
     public Task<Player?> GetByUsernameAsync(string username) =>
         _context.Players.FirstOrDefaultAsync(p => p.Username == username);
 

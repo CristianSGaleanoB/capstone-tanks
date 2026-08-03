@@ -1,3 +1,23 @@
+.game-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+
+  button {
+    background: #a11;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+    font-family: 'Courier New', monospace;
+
+    &:hover {
+      background: #c22;
+    }
+  }
+}
+
 .hud {
   display: flex;
   gap: 1rem;

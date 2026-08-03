@@ -1,122 +1,140 @@
 using System.Collections.Concurrent;
+using BattleTanks_Backend.Application;
 using Microsoft.AspNetCore.SignalR;
 
 namespace BattleTanks_Backend.Hubs;
 
-public class GameHub : Hub
+public class GameHub(IGameRoomService gameRoomService, IPlayerRepository playerRepository, RoomService roomService) : Hub
 {
     private static readonly ConcurrentDictionary<string, string> ConnectionToPlayer = new();
-    private static readonly ConcurrentDictionary<string, string> ConnectionToRoomGroup = new();
+    private static readonly ConcurrentDictionary<string, int> ConnectionToRoomId = new();
+    private static readonly ConcurrentDictionary<string, List<string>> RoomJoinOrder = new();
+    private static readonly object RoomOrderLock = new();
 
-    private static string RoomGroup(int roomId) => $"room-{roomId}";
+    public static string RoomGroupName(int roomId) => $"room-{roomId}";
 
     public async Task<bool> JoinGame(string playerName, int roomId)
     {
-        var roomGroup = RoomGroup(roomId);
+        var roomGroup = RoomGroupName(roomId);
 
-        if (PlayersInRoom(roomGroup).Contains(playerName))
+        lock (RoomOrderLock)
         {
-            return false;
+            var order = RoomJoinOrder.GetOrAdd(roomGroup, _ => new List<string>());
+            if (order.Contains(playerName))
+            {
+                return false;
+            }
+
+            order.Add(playerName);
         }
 
         ConnectionToPlayer[Context.ConnectionId] = playerName;
-        ConnectionToRoomGroup[Context.ConnectionId] = roomGroup;
+        ConnectionToRoomId[Context.ConnectionId] = roomId;
+
+        var tank = gameRoomService.JoinRoom(roomId, playerName);
 
         await Groups.AddToGroupAsync(Context.ConnectionId, roomGroup);
 
-        var playersInRoom = PlayersInRoom(roomGroup);
-        await Clients.Caller.SendAsync("PlayerList", playersInRoom);
-        await Clients.Group(roomGroup).SendAsync("PlayerJoined", playerName);
+        var tanks = gameRoomService.GetTanks(roomId);
+        var destroyedBlocks = gameRoomService.GetDestroyedBlocks(roomId);
+        await Clients.Caller.SendCoreAsync("GameStateSnapshot", [tanks, destroyedBlocks]);
+
+        await Clients.Group(roomGroup).SendCoreAsync("PlayerJoined", [tank]);
 
         return true;
     }
 
-    public async Task Move(string playerName, string direction)
+    public Task Move(string playerName, string direction)
     {
-        await BroadcastToMyRoom("PlayerMoved", playerName, direction);
+        if (!ConnectionToRoomId.TryGetValue(Context.ConnectionId, out var roomId))
+        {
+            return Task.CompletedTask;
+        }
+
+        var result = gameRoomService.TryMoveTank(roomId, playerName, direction);
+        return Clients.Group(RoomGroupName(roomId))
+            .SendCoreAsync("TankMoved", [playerName, result.X, result.Y, result.Direction, !result.Accepted]);
     }
 
     public async Task Shoot(string playerName)
     {
-        await BroadcastToMyRoom("PlayerShot", playerName);
+        if (!ConnectionToRoomId.TryGetValue(Context.ConnectionId, out var roomId))
+        {
+            return;
+        }
+
+        var spawn = gameRoomService.TrySpawnBullet(roomId, playerName);
+        if (spawn is null)
+        {
+            return;
+        }
+
+        var group = Clients.Group(RoomGroupName(roomId));
+        await group.SendCoreAsync("BulletSpawned", [spawn.Bullet.Id, spawn.Bullet.OwnerPlayerName, spawn.Bullet.X, spawn.Bullet.Y, spawn.Bullet.Direction]);
+        await group.SendCoreAsync("AmmoUpdated", [playerName, spawn.RemainingAmmo]);
     }
 
-    public async Task SpawnBullet(string bulletId, string ownerPlayerName, int x, int y, string direction)
+    public Task SendMessage(string playerName, string message)
     {
-        await BroadcastToOthersInMyRoom("BulletSpawned", bulletId, ownerPlayerName, x, y, direction);
+        if (!ConnectionToRoomId.TryGetValue(Context.ConnectionId, out var roomId))
+        {
+            return Task.CompletedTask;
+        }
+
+        return Clients.Group(RoomGroupName(roomId)).SendCoreAsync("PlayerMessage", [playerName, message]);
     }
 
-    public async Task MoveBullet(string bulletId, int x, int y)
+    public async Task LeaveGame()
     {
-        await BroadcastToOthersInMyRoom("BulletMoved", bulletId, x, y);
-    }
+        var (playerName, roomId) = LeaveRoomState(Context.ConnectionId);
+        if (playerName is null || roomId is null)
+        {
+            return;
+        }
 
-    public async Task RemoveBullet(string bulletId)
-    {
-        await BroadcastToOthersInMyRoom("BulletRemoved", bulletId);
-    }
-
-    public async Task DestroyBlock(int x, int y)
-    {
-        await BroadcastToOthersInMyRoom("BlockDestroyed", x, y);
-    }
-
-    public async Task TankHit(string playerName, int amount)
-    {
-        await BroadcastToOthersInMyRoom("TankHit", playerName, amount);
-    }
-
-    public async Task UpdateScore(string playerName, int points)
-    {
-        await BroadcastToOthersInMyRoom("ScoreUpdated", playerName, points);
-    }
-
-    public async Task UseAmmo(string playerName)
-    {
-        await BroadcastToOthersInMyRoom("AmmoUsed", playerName);
-    }
-
-    public async Task SendMessage(string playerName, string message)
-    {
-        await BroadcastToMyRoom("PlayerMessage", playerName, message);
+        var roomGroup = RoomGroupName(roomId.Value);
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, roomGroup);
+        await Clients.Group(roomGroup).SendCoreAsync("PlayerLeft", [playerName]);
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        if (ConnectionToPlayer.TryRemove(Context.ConnectionId, out var playerName) &&
-            ConnectionToRoomGroup.TryRemove(Context.ConnectionId, out var roomGroup))
+        var (playerName, roomId) = LeaveRoomState(Context.ConnectionId);
+
+        if (playerName is not null && roomId is not null)
         {
-            await Clients.Group(roomGroup).SendAsync("PlayerLeft", playerName);
+            await Clients.Group(RoomGroupName(roomId.Value)).SendCoreAsync("PlayerLeft", [playerName]);
+
+            var player = await playerRepository.GetByUsernameAsync(playerName);
+            if (player is not null)
+            {
+                await roomService.LeaveRoomAsync(roomId.Value, player.Id);
+            }
         }
 
         await base.OnDisconnectedAsync(exception);
     }
 
-    private static List<string> PlayersInRoom(string roomGroup) =>
-        ConnectionToRoomGroup
-            .Where(kv => kv.Value == roomGroup)
-            .Select(kv => ConnectionToPlayer.TryGetValue(kv.Key, out var name) ? name : null)
-            .Where(name => name is not null)
-            .Select(name => name!)
-            .ToList();
-
-    private Task BroadcastToMyRoom(string method, params object[] args)
+    private (string? PlayerName, int? RoomId) LeaveRoomState(string connectionId)
     {
-        if (!ConnectionToRoomGroup.TryGetValue(Context.ConnectionId, out var roomGroup))
+        if (!ConnectionToPlayer.TryRemove(connectionId, out var playerName) ||
+            !ConnectionToRoomId.TryRemove(connectionId, out var roomId))
         {
-            return Task.CompletedTask;
+            return (null, null);
         }
 
-        return Clients.Group(roomGroup).SendAsync(method, args);
-    }
+        var roomGroup = RoomGroupName(roomId);
 
-    private Task BroadcastToOthersInMyRoom(string method, params object[] args)
-    {
-        if (!ConnectionToRoomGroup.TryGetValue(Context.ConnectionId, out var roomGroup))
+        lock (RoomOrderLock)
         {
-            return Task.CompletedTask;
+            if (RoomJoinOrder.TryGetValue(roomGroup, out var order))
+            {
+                order.Remove(playerName);
+            }
         }
 
-        return Clients.OthersInGroup(roomGroup).SendAsync(method, args);
+        gameRoomService.LeaveRoom(roomId, playerName);
+
+        return (playerName, roomId);
     }
 }
