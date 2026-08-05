@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: battletanks-minimal-poc-db
+    environment:
+      POSTGRES_DB: battletanks_minimal_poc
+      POSTGRES_USER: battletanks
+      POSTGRES_PASSWORD: Tanks123!
+    ports:
+      - "5432:5432"
+    volumes:
+      - battletanks-minimal-poc-data:/var/lib/postgresql/data
+
+volumes:
+  battletanks-minimal-poc-data:
