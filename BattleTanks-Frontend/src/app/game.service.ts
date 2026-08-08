@@ -10,11 +10,23 @@ export interface TankSnapshot {
     health: number;
     ammo: number;
     score: number;
+    ammoBoostExpiresAt?: string | null;
+    invulnerabilityExpiresAt?: string | null;
 }
 
 export interface BlockPosition {
     x: number;
     y: number;
+}
+
+export type PowerUpType = 'AmmoBoost' | 'HealthRegen' | 'Invulnerability';
+
+export interface PowerUpSnapshot {
+    id: string;
+    type: PowerUpType;
+    x: number;
+    y: number;
+    spawnedAt: string;
 }
 
 @Injectable({ providedIn: 'root'})
@@ -66,9 +78,24 @@ export class GameService {
             .catch(err => console.error('Shoot failed', err));
     }
 
-    onGameStateSnapshot(callback: (tanks: TankSnapshot[], destroyedBlocks: BlockPosition[]) => void): void {
+    onGameStateSnapshot(callback: (tanks: TankSnapshot[], destroyedBlocks: BlockPosition[], powerUps: PowerUpSnapshot[]) => void): void {
         this.hubConnection.off("GameStateSnapshot");
         this.hubConnection.on("GameStateSnapshot", callback);
+    }
+
+    onPowerUpSpawned(callback: (id: string, type: PowerUpType, x: number, y: number) => void): void {
+        this.hubConnection.off("PowerUpSpawned");
+        this.hubConnection.on("PowerUpSpawned", callback);
+    }
+
+    onPowerUpCollected(callback: (powerUpId: string, playerName: string, type: PowerUpType) => void): void {
+        this.hubConnection.off("PowerUpCollected");
+        this.hubConnection.on("PowerUpCollected", callback);
+    }
+
+    onPowerUpEffectEnded(callback: (playerName: string, type: PowerUpType) => void): void {
+        this.hubConnection.off("PowerUpEffectEnded");
+        this.hubConnection.on("PowerUpEffectEnded", callback);
     }
 
     onTankMoved(callback: (playerName: string, x: number, y: number, direction: string, blocked: boolean) => void): void {

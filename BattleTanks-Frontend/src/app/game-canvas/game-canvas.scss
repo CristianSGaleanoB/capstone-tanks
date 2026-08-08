@@ -1,6 +1,8 @@
 .game-toolbar {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 1rem;
   margin-bottom: 0.5rem;
 
   button {
@@ -15,6 +17,42 @@
     &:hover {
       background: #c22;
     }
+  }
+
+  .latency {
+    color: #ccc;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+  }
+}
+
+.chat-overlay {
+  max-width: 800px;
+  margin: 0.75rem auto 0;
+  background: #1a1a1a;
+  border: 3px solid #555;
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  color: #eee;
+  font-family: 'Courier New', monospace;
+
+  h4 {
+    margin: 0 0 0.35rem;
+    color: #ffcc00;
+  }
+
+  .messages {
+    max-height: 120px;
+    overflow-y: auto;
+    font-size: 0.85rem;
+  }
+
+  .msg {
+    margin-bottom: 0.15rem;
+  }
+
+  .empty {
+    color: #888;
   }
 }
 

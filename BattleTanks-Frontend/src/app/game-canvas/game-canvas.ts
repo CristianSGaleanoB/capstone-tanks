@@ -3,7 +3,22 @@ import { GameService } from '../game.service';
 import { GameStore } from '../store/game.store';
 import { MapStore } from '../store/map.store';
 import { BulletsStore } from '../store/bullet.store';
+import { PowerUpsStore } from '../store/power-up.store';
+import { ChatStore } from '../store/chat.store';
+import { LatencyStore } from '../store/latency.store';
 import { RoomService } from '../room.service';
+
+const POWER_UP_COLORS: Record<string, string> = {
+  AmmoBoost: '#ffd60a',
+  HealthRegen: '#38b000',
+  Invulnerability: '#00b4d8',
+};
+
+const POWER_UP_LABELS: Record<string, string> = {
+  AmmoBoost: 'A',
+  HealthRegen: 'H',
+  Invulnerability: 'I',
+};
 
 @Component({
   selector: 'app-game-canvas',
@@ -15,6 +30,9 @@ export class GameCanvas {
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('gameCanvas');
   readonly store = inject(GameStore);
   readonly bulletsStore = inject(BulletsStore)
+  readonly powerUpsStore = inject(PowerUpsStore);
+  readonly chatStore = inject(ChatStore);
+  readonly latencyStore = inject(LatencyStore);
   private readonly gameService = inject(GameService);
   private readonly mapStore = inject(MapStore);
   private readonly roomService = inject(RoomService);
@@ -35,6 +53,8 @@ export class GameCanvas {
     this.store.reset();
     this.bulletsStore.reset();
     this.mapStore.reset();
+    this.powerUpsStore.reset();
+    this.latencyStore.reset();
   }
 
   private draw(): void {
@@ -79,17 +99,51 @@ export class GameCanvas {
       }
     }
 
+    // Power-ups
+    for (const powerUp of this.powerUpsStore.powerUps()) {
+      const px = powerUp.x * 40;
+      const py = powerUp.y * 40;
+
+      ctx.beginPath();
+      ctx.arc(px + 20, py + 20, 12, 0, Math.PI * 2);
+      ctx.fillStyle = POWER_UP_COLORS[powerUp.type] ?? '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(POWER_UP_LABELS[powerUp.type] ?? '?', px + 20, py + 20);
+      ctx.textBaseline = 'alphabetic';
+    }
+
     // Players
+    const now = Date.now();
     for (const player of this.store.players()) {
       const px = player.x * 40;
       const py = player.y * 40;
+
+      const hasActiveBuff =
+        this.isBuffActive(player.ammoBoostExpiresAt, now) ||
+        this.isBuffActive(player.invulnerabilityExpiresAt, now);
+
+      if (hasActiveBuff) {
+        ctx.beginPath();
+        ctx.arc(px + 20, py + 20, 22, 0, Math.PI * 2);
+        ctx.strokeStyle = this.isBuffActive(player.invulnerabilityExpiresAt, now) ? '#00b4d8' : '#ffd60a';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
 
       ctx.fillStyle = '#e85d04';
       ctx.fillRect(px + 4, py + 4, 32, 32);
 
       ctx.strokeStyle = '#b04400';
       ctx.lineWidth = 2;
-      
+
       //canon
       const barrelLength = 12;
       const dirVectors: Record<string, [number, number]> = {
@@ -118,6 +172,11 @@ export class GameCanvas {
     }
   }
 
+  private isBuffActive(expiresAt: string | null, now: number): boolean {
+    if (!expiresAt) return false;
+    return new Date(expiresAt).getTime() > now;
+  }
+
   @HostListener('document:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
     const map: Record<string, string> = {
@@ -134,9 +193,11 @@ export class GameCanvas {
     const direction = map[event.key];
 
     if (direction) {
+      this.latencyStore.markMoveSent();
       this.gameService.sendMove(this.gameService.playerName(), direction);
     } else if (event.code === 'Space') {
       event.preventDefault();
+      this.latencyStore.markShootSent();
       this.gameService.sendShoot(this.gameService.playerName());
     }
   }

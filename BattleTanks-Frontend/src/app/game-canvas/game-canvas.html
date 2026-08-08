@@ -1,5 +1,6 @@
 <div class="game-toolbar">
   <button (click)="leaveGame()">Salir de la partida</button>
+  <span class="latency">Latencia: {{ latencyStore.averageMs() }} ms</span>
 </div>
 
 <canvas #gameCanvas width="800" height="600"></canvas>
@@ -23,3 +24,16 @@
     </div>
   }
 </aside>
+
+<section class="chat-overlay">
+  <h4>Chat</h4>
+  <div class="messages">
+    @for (msg of chatStore.messages(); track $index) {
+      <div class="msg">
+        <strong>{{ msg.playerName }}:</strong> {{ msg.message }}
+      </div>
+    } @empty {
+      <p class="empty">No messages yet</p>
+    }
+  </div>
+</section>

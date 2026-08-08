@@ -3,8 +3,14 @@ import { GameService } from './game.service';
 import { GameStore } from './store/game.store';
 import { MapStore } from './store/map.store';
 import { BulletsStore } from './store/bullet.store';
+import { PowerUpsStore } from './store/power-up.store';
+import { ChatStore } from './store/chat.store';
+import { LatencyStore } from './store/latency.store';
 import { WaitingRoom } from './waiting-room/waiting-room';
 import { GameCanvas } from './game-canvas/game-canvas';
+
+const AMMO_BOOST_DURATION_MS = 10_000;
+const INVULNERABILITY_DURATION_MS = 8_000;
 
 @Component({
   selector: 'app-root',
@@ -17,13 +23,17 @@ export class App implements OnInit {
   readonly store = inject(GameStore);
   private readonly mapStore = inject(MapStore);
   private readonly bulletsStore = inject(BulletsStore);
+  private readonly powerUpsStore = inject(PowerUpsStore);
+  private readonly chatStore = inject(ChatStore);
+  private readonly latencyStore = inject(LatencyStore);
 
   ngOnInit(): void {
     this.gameService.startConnection()
       .then(() => {
-        this.gameService.onGameStateSnapshot((tanks, destroyedBlocks) => {
+        this.gameService.onGameStateSnapshot((tanks, destroyedBlocks, powerUps) => {
           this.store.hydratePlayers(tanks);
           this.mapStore.applyDestroyedBlocks(destroyedBlocks);
+          this.powerUpsStore.hydratePowerUps(powerUps);
         });
 
         this.gameService.onPlayerJoined((tank) => {
@@ -32,6 +42,9 @@ export class App implements OnInit {
 
         this.gameService.onTankMoved((playerName, x, y, direction) => {
           this.store.movePlayer(playerName, x, y, direction);
+          if (playerName === this.gameService.playerName()) {
+            this.latencyStore.recordMoveEcho();
+          }
         });
 
         this.gameService.onPlayerLeft((playerName) => {
@@ -46,6 +59,9 @@ export class App implements OnInit {
             y,
             direction: direction as 'up' | 'down' | 'left' | 'right',
           });
+          if (ownerPlayerName === this.gameService.playerName()) {
+            this.latencyStore.recordShootEcho();
+          }
         });
 
         this.gameService.onBulletMoved((bulletId, x, y) => {
@@ -70,6 +86,32 @@ export class App implements OnInit {
 
         this.gameService.onAmmoUpdated((playerName, ammo) => {
           this.store.setAmmo(playerName, ammo);
+        });
+
+        this.gameService.onPowerUpSpawned((id, type, x, y) => {
+          this.powerUpsStore.addPowerUp({ id, type, x, y });
+        });
+
+        this.gameService.onPowerUpCollected((powerUpId, playerName, type) => {
+          this.powerUpsStore.removePowerUp(powerUpId);
+
+          if (type === 'AmmoBoost') {
+            this.store.setBuffExpiry(playerName, 'ammoBoost', new Date(Date.now() + AMMO_BOOST_DURATION_MS).toISOString());
+          } else if (type === 'Invulnerability') {
+            this.store.setBuffExpiry(playerName, 'invulnerability', new Date(Date.now() + INVULNERABILITY_DURATION_MS).toISOString());
+          }
+        });
+
+        this.gameService.onPowerUpEffectEnded((playerName, type) => {
+          if (type === 'AmmoBoost') {
+            this.store.setBuffExpiry(playerName, 'ammoBoost', null);
+          } else if (type === 'Invulnerability') {
+            this.store.setBuffExpiry(playerName, 'invulnerability', null);
+          }
+        });
+
+        this.gameService.onPlayerMessage((playerName, message) => {
+          this.chatStore.addMessage(playerName, message);
         });
       });
   }

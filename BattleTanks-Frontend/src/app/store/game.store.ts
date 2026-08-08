@@ -24,6 +24,8 @@ export interface Player {
   maxAmmo: number;
   score: number;
   tankState: TankState;
+  ammoBoostExpiresAt: string | null;
+  invulnerabilityExpiresAt: string | null;
 }
 
 export interface PlayerSnapshot {
@@ -34,6 +36,8 @@ export interface PlayerSnapshot {
   health: number;
   ammo: number;
   score: number;
+  ammoBoostExpiresAt?: string | null;
+  invulnerabilityExpiresAt?: string | null;
 }
 
 export interface GameState {
@@ -56,6 +60,8 @@ function playerFromSnapshot(snapshot: PlayerSnapshot): Player {
     maxAmmo: MAX_AMMO,
     score: snapshot.score,
     tankState: snapshot.health <= 0 ? 'destroyed' : snapshot.health < MAX_HEALTH ? 'hurt' : 'alive',
+    ammoBoostExpiresAt: snapshot.ammoBoostExpiresAt ?? null,
+    invulnerabilityExpiresAt: snapshot.invulnerabilityExpiresAt ?? null,
   };
 }
 
@@ -125,6 +131,17 @@ export const GameStore = signalStore(
             health,
             tankState: health <= 0 ? 'destroyed' : health < p.maxHealth ? 'hurt' : 'alive',
           };
+        }),
+      });
+    },
+
+    setBuffExpiry(playerName: string, buff: 'ammoBoost' | 'invulnerability', expiresAt: string | null): void {
+      patchState(store, {
+        players: store.players().map((p) => {
+          if (p.name !== playerName) return p;
+          return buff === 'ammoBoost'
+            ? { ...p, ammoBoostExpiresAt: expiresAt }
+            : { ...p, invulnerabilityExpiresAt: expiresAt };
         }),
       });
     },

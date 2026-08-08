@@ -5,6 +5,8 @@ import { GameService } from '../game.service';
 import { GameStore } from '../store/game.store';
 import { BulletsStore } from '../store/bullet.store';
 import { MapStore } from '../store/map.store';
+import { PowerUpsStore } from '../store/power-up.store';
+import { ChatStore } from '../store/chat.store';
 import { AuthService } from '../auth.service';
 import { RoomService, Room } from '../room.service';
 
@@ -26,6 +28,8 @@ export class WaitingRoom {
   private readonly keycloakEvent = inject(KEYCLOAK_EVENT_SIGNAL);
   private readonly bulletsStore = inject(BulletsStore);
   private readonly mapStore = inject(MapStore);
+  private readonly powerUpsStore = inject(PowerUpsStore);
+  readonly chatStore = inject(ChatStore);
   readonly store = inject(GameStore);
 
   readonly authed = computed(() => {
@@ -36,7 +40,6 @@ export class WaitingRoom {
   readonly playerName = computed(() => this.authService.getUsername() ?? '');
 
   readonly joined = signal(false);
-  readonly messages = signal<{ playerName: string; message: string }[]>([]);
   readonly chatMessage = signal('');
 
   readonly rooms = signal<Room[]>([]);
@@ -115,9 +118,6 @@ export class WaitingRoom {
 
       this.gameService.playerName.set(name);
       this.joined.set(true);
-      this.gameService.onPlayerMessage((playerName, message) => {
-        this.messages.update((msgs) => [...msgs, { playerName, message }]);
-      });
     });
   }
 
@@ -131,8 +131,9 @@ export class WaitingRoom {
     this.store.reset();
     this.bulletsStore.reset();
     this.mapStore.reset();
+    this.powerUpsStore.reset();
+    this.chatStore.reset();
     this.joined.set(false);
-    this.messages.set([]);
     this.loadRooms();
   }
 

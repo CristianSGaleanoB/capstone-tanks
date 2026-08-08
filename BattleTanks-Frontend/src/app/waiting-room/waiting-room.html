@@ -76,7 +76,7 @@
     <section class="chat">
       <h3>Chat</h3>
       <div class="messages">
-        @for (msg of messages(); track $index) {
+        @for (msg of chatStore.messages(); track $index) {
           <div class="msg">
             <strong>{{ msg.playerName }}:</strong> {{ msg.message }}
           </div>
