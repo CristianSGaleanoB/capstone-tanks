@@ -7,9 +7,15 @@ public class GameLoopBackgroundService(IGameRoomService gameRoomService, IHubCon
 {
     private static readonly TimeSpan BulletTickInterval = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan AmmoRegenInterval = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan PowerUpTickInterval = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan PowerUpSpawnInterval = TimeSpan.FromSeconds(8);
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        Task.WhenAll(RunBulletLoop(stoppingToken), RunAmmoRegenLoop(stoppingToken));
+        Task.WhenAll(
+            RunBulletLoop(stoppingToken),
+            RunAmmoRegenLoop(stoppingToken),
+            RunPowerUpSpawnLoop(stoppingToken),
+            RunPowerUpTickLoop(stoppingToken));
 
     private async Task RunBulletLoop(CancellationToken stoppingToken)
     {
@@ -37,6 +43,50 @@ public class GameLoopBackgroundService(IGameRoomService gameRoomService, IHubCon
                 foreach (var result in gameRoomService.RegenAmmo(roomId))
                 {
                     await group.SendCoreAsync("AmmoUpdated", [result.PlayerName, result.Ammo]);
+                }
+            }
+        }
+    }
+
+    private async Task RunPowerUpSpawnLoop(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(PowerUpSpawnInterval);
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            foreach (var roomId in gameRoomService.GetActiveRoomIds())
+            {
+                var powerUp = gameRoomService.TrySpawnPowerUp(roomId);
+                if (powerUp is null)
+                {
+                    continue;
+                }
+
+                var group = hubContext.Clients.Group(GameHub.RoomGroupName(roomId));
+                await group.SendCoreAsync("PowerUpSpawned", [powerUp.Id, powerUp.Type, powerUp.X, powerUp.Y]);
+            }
+        }
+    }
+
+    private async Task RunPowerUpTickLoop(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(PowerUpTickInterval);
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            foreach (var roomId in gameRoomService.GetActiveRoomIds())
+            {
+                var group = hubContext.Clients.Group(GameHub.RoomGroupName(roomId));
+                foreach (var result in gameRoomService.AdvancePowerUps(roomId))
+                {
+                    switch (result.Outcome)
+                    {
+                        case PowerUpTickOutcome.Collected:
+                            await group.SendCoreAsync("PowerUpCollected", [result.PowerUpId, result.PlayerName, result.Type]);
+                            break;
+
+                        case PowerUpTickOutcome.Expired:
+                            await group.SendCoreAsync("PowerUpEffectEnded", [result.PlayerName, result.Type]);
+                            break;
+                    }
                 }
             }
         }

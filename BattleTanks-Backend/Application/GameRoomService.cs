@@ -16,9 +16,14 @@ public class GameRoomService : IGameRoomService
 
     private const int Cols = 20;
     private const int Rows = 15;
+    private const int MaxActivePowerUps = 3;
+    private const int MaxSpawnAttempts = 20;
+
+    private static readonly PowerUpType[] PowerUpTypes = Enum.GetValues<PowerUpType>();
 
     private readonly ConcurrentDictionary<int, RoomState> _rooms = new();
     private readonly object _lock = new();
+    private readonly Random _random = new();
 
     public TankState JoinRoom(int roomId, string playerName)
     {
@@ -92,12 +97,17 @@ public class GameRoomService : IGameRoomService
                 return null;
             }
 
-            if (tank.Ammo <= 0)
+            var ammoBoostActive = tank.AmmoBoostExpiresAt is { } ammoExpiry && ammoExpiry > DateTime.UtcNow;
+
+            if (!ammoBoostActive && tank.Ammo <= 0)
             {
                 return null;
             }
 
-            tank.Ammo--;
+            if (!ammoBoostActive)
+            {
+                tank.Ammo--;
+            }
 
             var bullet = new BulletState
             {
@@ -168,6 +178,14 @@ public class GameRoomService : IGameRoomService
                 if (hitTank is not null)
                 {
                     room.Bullets.Remove(bullet);
+
+                    var invulnerable = hitTank.InvulnerabilityExpiresAt is { } invExpiry && invExpiry > DateTime.UtcNow;
+                    if (invulnerable)
+                    {
+                        results.Add(new BulletTickResult(bullet.Id, BulletOutcome.HitTank, nx, ny, bullet.OwnerPlayerName));
+                        continue;
+                    }
+
                     hitTank.Health = Math.Max(0, hitTank.Health - 1);
 
                     int? shooterScore = null;
@@ -243,6 +261,138 @@ public class GameRoomService : IGameRoomService
         }
     }
 
+    public PowerUpState? TrySpawnPowerUp(int roomId)
+    {
+        lock (_lock)
+        {
+            if (!_rooms.TryGetValue(roomId, out var room) || room.Tanks.Count == 0)
+            {
+                return null;
+            }
+
+            if (room.PowerUps.Count >= MaxActivePowerUps)
+            {
+                return null;
+            }
+
+            var position = FindOpenPosition(room);
+            if (position is null)
+            {
+                return null;
+            }
+
+            var powerUp = new PowerUpState
+            {
+                Id = Guid.NewGuid().ToString(),
+                Type = PowerUpTypes[_random.Next(PowerUpTypes.Length)],
+                X = position.Value.X,
+                Y = position.Value.Y,
+                SpawnedAt = DateTime.UtcNow,
+            };
+
+            room.PowerUps.Add(powerUp);
+            return powerUp;
+        }
+    }
+
+    public IReadOnlyList<PowerUpTickResult> AdvancePowerUps(int roomId)
+    {
+        lock (_lock)
+        {
+            if (!_rooms.TryGetValue(roomId, out var room))
+            {
+                return [];
+            }
+
+            var now = DateTime.UtcNow;
+            var results = new List<PowerUpTickResult>();
+
+            foreach (var powerUp in room.PowerUps.ToList())
+            {
+                var tank = room.Tanks.Values.FirstOrDefault(t => t.X == powerUp.X && t.Y == powerUp.Y);
+                if (tank is null)
+                {
+                    continue;
+                }
+
+                room.PowerUps.Remove(powerUp);
+                ApplyPowerUpEffect(tank, powerUp.Type, now);
+                results.Add(new PowerUpTickResult(PowerUpTickOutcome.Collected, tank.PlayerName, powerUp.Type, powerUp.Id));
+            }
+
+            foreach (var tank in room.Tanks.Values)
+            {
+                if (tank.AmmoBoostExpiresAt is { } ammoExpiry && ammoExpiry <= now)
+                {
+                    tank.AmmoBoostExpiresAt = null;
+                    results.Add(new PowerUpTickResult(PowerUpTickOutcome.Expired, tank.PlayerName, PowerUpType.AmmoBoost));
+                }
+
+                if (tank.InvulnerabilityExpiresAt is { } invExpiry && invExpiry <= now)
+                {
+                    tank.InvulnerabilityExpiresAt = null;
+                    results.Add(new PowerUpTickResult(PowerUpTickOutcome.Expired, tank.PlayerName, PowerUpType.Invulnerability));
+                }
+            }
+
+            return results;
+        }
+    }
+
+    public IReadOnlyList<PowerUpState> GetPowerUps(int roomId)
+    {
+        lock (_lock)
+        {
+            return _rooms.TryGetValue(roomId, out var room) ? room.PowerUps.ToList() : [];
+        }
+    }
+
+    private static void ApplyPowerUpEffect(TankState tank, PowerUpType type, DateTime now)
+    {
+        switch (type)
+        {
+            case PowerUpType.AmmoBoost:
+                tank.AmmoBoostExpiresAt = now + PowerUpState.AmmoBoostDuration;
+                break;
+
+            case PowerUpType.HealthRegen:
+                tank.Health = TankState.MaxHealth;
+                break;
+
+            case PowerUpType.Invulnerability:
+                tank.InvulnerabilityExpiresAt = now + PowerUpState.InvulnerabilityDuration;
+                break;
+        }
+    }
+
+    private (int X, int Y)? FindOpenPosition(RoomState room)
+    {
+        for (var attempt = 0; attempt < MaxSpawnAttempts; attempt++)
+        {
+            var x = _random.Next(1, Cols - 1);
+            var y = _random.Next(1, Rows - 1);
+
+            if (room.Map[y][x] != CellType.Empty)
+            {
+                continue;
+            }
+
+            if (room.Tanks.Values.Any(t => t.X == x && t.Y == y))
+            {
+                continue;
+            }
+
+            if (room.PowerUps.Any(p => p.X == x && p.Y == y))
+            {
+                continue;
+            }
+
+            return (x, y);
+        }
+
+        return null;
+    }
+
     private static CellType[][] BuildMap()
     {
         var cells = new CellType[Rows][];
@@ -284,5 +434,6 @@ public class GameRoomService : IGameRoomService
         public CellType[][] Map { get; } = map;
         public Dictionary<string, TankState> Tanks { get; } = new();
         public List<BulletState> Bullets { get; } = [];
+        public List<PowerUpState> PowerUps { get; } = [];
     }
 }

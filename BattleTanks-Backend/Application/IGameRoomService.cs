@@ -11,4 +11,7 @@ public interface IGameRoomService
     IReadOnlyCollection<int> GetActiveRoomIds();
     IReadOnlyList<TankState> GetTanks(int roomId);
     IReadOnlyList<BlockPosition> GetDestroyedBlocks(int roomId);
+    PowerUpState? TrySpawnPowerUp(int roomId);
+    IReadOnlyList<PowerUpTickResult> AdvancePowerUps(int roomId);
+    IReadOnlyList<PowerUpState> GetPowerUps(int roomId);
 }

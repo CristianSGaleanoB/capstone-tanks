@@ -37,7 +37,8 @@ public class GameHub(IGameRoomService gameRoomService, IPlayerRepository playerR
 
         var tanks = gameRoomService.GetTanks(roomId);
         var destroyedBlocks = gameRoomService.GetDestroyedBlocks(roomId);
-        await Clients.Caller.SendCoreAsync("GameStateSnapshot", [tanks, destroyedBlocks]);
+        var powerUps = gameRoomService.GetPowerUps(roomId);
+        await Clients.Caller.SendCoreAsync("GameStateSnapshot", [tanks, destroyedBlocks, powerUps]);
 
         await Clients.Group(roomGroup).SendCoreAsync("PlayerJoined", [tank]);
 
