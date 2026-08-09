@@ -29,10 +29,12 @@ public class RoomController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<RoomResponse>> Create(CreateRoomRequest request)
     {
-        await GetOrCreateCurrentPlayerAsync();
+        var player = await GetOrCreateCurrentPlayerAsync();
 
         var room = await _roomService.CreateRoomAsync(request.MapName);
-        return Created(string.Empty, RoomResponse.From(room));
+        var result = await _roomService.JoinRoomAsync(room.Id, player.Id);
+
+        return Created(string.Empty, RoomResponse.From(result.Session!));
     }
 
     [Authorize]
