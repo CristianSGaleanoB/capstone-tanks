@@ -62,8 +62,6 @@ TankMoved ["smoke-tester",1,1,"Up",false]
 BulletSpawned ["125eb97e-...","smoke-tester",1,1,"Up"]
 ```
 
-![alt text](image.png)
-
 ## Referencias
 
 - [Documentación oficial de SignalR](https://learn.microsoft.com/aspnet/core/signalr/introduction)
@@ -74,5 +72,4 @@ BulletSpawned ["125eb97e-...","smoke-tester",1,1,"Up"]
 
 El Hub de esta actividad no es un ejercicio aislado, es la pieza central que ya venía sosteniendo
 el juego en vivo desde varios labs atrás. Lo que aporté acá fue extenderlo sin romper el
-contrato que ya usa el frontend: los eventos nuevos siguen la misma convención posicional que los
-viejos, así que agregar power-ups no implicó tocar cómo se procesan `TankMoved` o `BulletSpawned`.
+contrato que ya usa el frontend: los eventos nuevos siguen la misma convención posicional que los viejos, así que agregar power-ups no implicó tocar cómo se procesan `TankMoved` o `BulletSpawned`.

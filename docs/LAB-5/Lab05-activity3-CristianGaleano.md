@@ -1,4 +1,4 @@
-# Lab 05 - ACT 3
+# ACT 3
 
 **Cristian Galeano**
 **08-08-2026**
@@ -22,10 +22,8 @@ Esta era la parte que realmente faltaba: el backend ya tenía munición, vida y 
 existían power-ups en ningún lado del proyecto. La implementación es servidor-autoritativa,
 siguiendo el mismo patrón que ya usa el juego para balas y bloques:
 
-- `GameLoopBackgroundService` genera un power-up cada 8 segundos (hasta un máximo de 3 activos a
-  la vez) en una posición libre del mapa, y lo transmite con `PowerUpSpawned`.
-- En cada tick, si la posición de un tanque coincide con la de un power-up, se aplica el efecto y
-  se transmite `PowerUpCollected`:
+- `GameLoopBackgroundService` genera un power-up cada 8 segundos (hasta un máximo de 3 activos a la vez) en una posición libre del mapa, y lo transmite con `PowerUpSpawned`.
+- En cada tick, si la posición de un tanque coincide con la de un power-up, se aplica el efecto y se transmite `PowerUpCollected`:
   - **AmmoBoost**: munición infinita durante 10 segundos (el chequeo de munición se saltea
     mientras el buff está activo).
   - **HealthRegen**: restaura la vida al máximo de una sola vez.
@@ -36,28 +34,17 @@ siguiendo el mismo patrón que ya usa el juego para balas y bloques:
 En el frontend, `PowerUpsStore` mantiene los power-ups activos en el mapa (se hidrata desde
 `GameStateSnapshot` al entrar y se actualiza con los eventos de spawn/recolección), y
 `game.store.ts` guarda por jugador si tiene un buff activo y hasta cuándo. `game-canvas.ts`
-dibuja los power-ups en el mapa y un anillo de color alrededor del tanque que tiene un buff activo
-(cian para invulnerabilidad, amarillo para munición infinita).
+dibuja los power-ups en el mapa y un anillo de color alrededor del tanque que tiene un buff activo (cian para invulnerabilidad, amarillo para munición infinita).
 
-Verifiqué el flujo completo conectándome directamente al Hub (sin pasar por Angular) y dejándolo
-correr el tiempo suficiente para ver aparecer power-ups reales:
 
-```
-PowerUpSpawned ["cd75c5c5-...","HealthRegen",11,6]
-PowerUpSpawned ["837636db-...","Invulnerability",18,2]
-PowerUpSpawned ["df04735b-...","HealthRegen",11,4]
-```
-
-![alt text](image-2.png)
+![alt text](image-1.png)
 
 ## 3. Sincronización de estado completa
 
 Con esto, los tres tipos de estado que pide la actividad (posiciones, chat, power-ups) viajan por
 el mismo canal y llegan a todos los clientes conectados al grupo de la sala: posiciones y balas
 desde labs anteriores, chat ahora visible durante toda la partida (no solo en la sala de espera),
-y power-ups nuevos de punta a punta. Un jugador que se une a mitad de partida recibe los tres en
-el mismo `GameStateSnapshot` inicial, así que no hay estado "perdido" por haberse conectado tarde
-(excepto el historial de chat previo, que no persiste, es solo de la sesión).
+y power-ups nuevos de punta a punta. Un jugador que se une a mitad de partida recibe los tres en el mismo `GameStateSnapshot` inicial, así que no hay estado "perdido" por haberse conectado tarde (excepto el historial de chat previo, que no persiste, es solo de la sesión).
 
 ## 4. Benchmarking de eventos SignalR
 
@@ -75,11 +62,9 @@ gameCanvas.sendMove(direction) {
 ```
 
 El promedio se muestra en la barra de herramientas del canvas. En localhost, con backend y
-frontend en la misma máquina, los valores son de un solo dígito de milisegundos la mayoría de las
-veces; la referencia real (capturada jugando, con más de un jugador conectado) va en la captura
-de pantalla.
+frontend en la misma máquina, los valores son de un solo dígito de milisegundos la mayoría de las veces; la referencia real (capturada jugando, con más de un jugador conectado) va en la captura de pantalla.
 
-![alt text](image-3.png)
+![alt text](image-2.png)
 
 ## Referencias
 
@@ -89,11 +74,4 @@ de pantalla.
 
 ## Conclusiones del avance del capstone
 
-Con este laboratorio, Battle Tanks pasa de sincronizar solo posiciones y balas a sincronizar todo
-el estado relevante de una partida en tiempo real: movimiento, disparos, colisiones, chat y ahora
-power-ups, todo servidor-autoritativo y transmitido por los mismos grupos de SignalR que separan
-cada sala desde LB-4. La arquitectura elegida en LB-2 (SignalStore en vez de NgRx clásico) se
-sostuvo bien al escalar: agregar un tercer tipo de estado sincronizado (power-ups) no requirió
-tocar cómo funcionan los stores existentes, solo sumar uno nuevo con el mismo patrón. Lo que
-queda pendiente para el capstone es medir esta latencia bajo carga real con varios jugadores
-simultáneos, no solo en localhost con un cliente de prueba.
+Con este laboratorio, Battle Tanks pasa de sincronizar solo posiciones y balas a sincronizar todo el estado relevante de una partida en tiempo real: movimiento, disparos, colisiones, chat y ahora power-ups, todo servidor-autoritativo y transmitido por los mismos grupos de SignalR que separan cada sala desde LB-4. La arquitectura elegida en LB-2 (SignalStore en vez de NgRx clásico) se sostuvo bien al escalar: agregar un tercer tipo de estado sincronizado (power-ups) no requirió tocar cómo funcionan los stores existentes, solo sumar uno nuevo con el mismo patrón. Lo que queda pendiente para el capstone es medir esta latencia bajo carga real con varios jugadores simultáneos, no solo en localhost con un cliente de prueba.

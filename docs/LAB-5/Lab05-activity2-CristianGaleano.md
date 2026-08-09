@@ -52,29 +52,11 @@ tecla. Esa separación es la que permite testear los stores sin levantar SignalR
 
 ## 5. Flujo SignalR → SignalStore → UI
 
-```mermaid
-sequenceDiagram
-    participant K as Teclado
-    participant Canvas as game-canvas.ts
-    participant Svc as game.service.ts
-    participant Hub as GameHub (backend)
-    participant App as app.ts
-    participant Store as game.store.ts / bullet.store.ts
-
-    K->>Canvas: keydown (mover/disparar)
-    Canvas->>Svc: sendMove(playerName, direction)
-    Svc->>Hub: connection.invoke("Move", ...)
-    Hub->>Hub: GameRoomService valida y mueve el tanque
-    Hub-->>App: connection.on("TankMoved", ...)
-    App->>Store: store.movePlayer(...)
-    Store-->>Canvas: signal actualizado (reactivo)
-    Canvas->>Canvas: re-render con la nueva posición
-```
+![alt text](mermaid-diagram-2026-08-09-152020.png)
 
 ## 6. Pruebas unitarias
 
-Los stores tienen sus propios specs (`game.store.spec.ts`, `bullet.store.spec.ts`,
-`map.store.spec.ts`, y ahora también `power-up.store.spec.ts`, `chat.store.spec.ts` y
+Los stores tienen sus propios specs (`game.store.spec.ts`, `bullet.store.spec.ts`, `map.store.spec.ts`, y ahora también `power-up.store.spec.ts`, `chat.store.spec.ts` y
 `latency.store.spec.ts` de la actividad 3). Corren con Vitest:
 
 ```bash
@@ -86,12 +68,9 @@ Test Files  6 passed (6)
      Tests  49 passed (49)
 ```
 
-Cada spec valida que el método del store deja el signal de estado en la forma esperada después
-de simular el evento correspondiente (por ejemplo, que `movePlayer` efectivamente cambia `x`/`y`
-del jugador correcto y no toca a los demás), que es la forma de validar "los eventos SignalR
-actualizan correctamente el store" sin necesidad de un browser real.
+Cada spec valida que el método del store deja el signal de estado en la forma esperada después de simular el evento correspondiente (por ejemplo, que `movePlayer` efectivamente cambia `x`/`y` del jugador correcto y no toca a los demás), que es la forma de validar "los eventos SignalR actualizan correctamente el store" sin necesidad de un browser real.
 
-![alt text](image-1.png)
+![alt text](image.png)
 
 ## Referencias
 
