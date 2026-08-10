@@ -1,0 +1,12 @@
+{
+  "name": "realtime-notifications-poc",
+  "private": true,
+  "scripts": {
+    "install:all": "pnpm install",
+    "test": "pnpm --filter realtime-notifications-backend test && pnpm --filter realtime-notifications-frontend exec ng test --watch=false --browsers=ChromeHeadless",
+    "build:frontend": "pnpm --filter realtime-notifications-frontend build",
+    "dev:backend": "pnpm --filter realtime-notifications-backend dev",
+    "dev:frontend": "pnpm --filter realtime-notifications-frontend start"
+  },
+  "packageManager": "pnpm@10.33.3"
+}
