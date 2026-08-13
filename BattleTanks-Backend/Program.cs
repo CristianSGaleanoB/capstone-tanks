@@ -47,6 +47,9 @@ builder.Services.AddScoped<PlayerProvisioningService>();
 builder.Services.AddScoped<RoomService>();
 
 builder.Services.AddSingleton<IGameRoomService, GameRoomService>();
+builder.Services.Configure<MqttOptions>(builder.Configuration.GetSection(MqttOptions.SectionName));
+builder.Services.AddSingleton<IPowerUpEventPublisher, MqttPowerUpEventPublisher>();
+builder.Services.AddHostedService(sp => (MqttPowerUpEventPublisher)sp.GetRequiredService<IPowerUpEventPublisher>());
 builder.Services.AddHostedService<GameLoopBackgroundService>();
 
 var app = builder.Build();

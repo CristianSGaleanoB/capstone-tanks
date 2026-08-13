@@ -1,6 +1,7 @@
 <div class="game-toolbar">
   <button (click)="leaveGame()">Salir de la partida</button>
   <span class="latency">Latencia: {{ latencyStore.averageMs() }} ms</span>
+  <span class="latency">MQTT: {{ mqttPowerUpEventsStore.connectionState() }} · {{ mqttPowerUpEventsStore.averageDeliveryLatencyMs() }} ms</span>
 </div>
 
 <canvas #gameCanvas width="800" height="600"></canvas>
@@ -36,4 +37,13 @@
       <p class="empty">No messages yet</p>
     }
   </div>
+</section>
+
+<section class="mqtt-feed">
+  <h4>Power-up event feed (MQTT)</h4>
+  @for (event of mqttPowerUpEventsStore.events(); track event.eventId) {
+    <p>{{ event.eventType }} · {{ event.type }} · {{ event.deliveryLatencyMs }} ms</p>
+  } @empty {
+    <p class="empty">Waiting for confirmed MQTT events...</p>
+  }
 </section>

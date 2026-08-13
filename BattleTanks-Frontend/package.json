@@ -38,6 +38,7 @@
     "express": "^5.1.0",
     "keycloak-angular": "^21.0.0",
     "keycloak-js": "^26.2.4",
+    "mqtt": "^5.15.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

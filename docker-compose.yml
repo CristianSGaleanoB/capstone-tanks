@@ -35,9 +35,22 @@ services:
     networks:
       - battle_net
 
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: capstone-tanks-mosquitto
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - mosquitto-data:/mosquitto/data
+    networks:
+      - battle_net
+
 volumes:
   pgdata:
   redisdata:
+  mosquitto-data:
 
 networks:
   battle_net:

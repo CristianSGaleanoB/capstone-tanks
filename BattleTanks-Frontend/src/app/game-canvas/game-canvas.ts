@@ -7,6 +7,7 @@ import { PowerUpsStore } from '../store/power-up.store';
 import { ChatStore } from '../store/chat.store';
 import { LatencyStore } from '../store/latency.store';
 import { RoomService } from '../room.service';
+import { MqttPowerUpEventsStore } from '../store/mqtt-power-up-events.store';
 
 const POWER_UP_COLORS: Record<string, string> = {
   AmmoBoost: '#ffd60a',
@@ -33,6 +34,7 @@ export class GameCanvas {
   readonly powerUpsStore = inject(PowerUpsStore);
   readonly chatStore = inject(ChatStore);
   readonly latencyStore = inject(LatencyStore);
+  readonly mqttPowerUpEventsStore = inject(MqttPowerUpEventsStore);
   private readonly gameService = inject(GameService);
   private readonly mapStore = inject(MapStore);
   private readonly roomService = inject(RoomService);

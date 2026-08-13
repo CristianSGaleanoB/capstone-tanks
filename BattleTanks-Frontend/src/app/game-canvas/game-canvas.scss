@@ -56,6 +56,22 @@
   }
 }
 
+.mqtt-feed {
+  max-width: 800px;
+  margin: 0.75rem auto;
+  background: #16213e;
+  border: 1px solid #555;
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  color: #eee;
+  font-family: 'Courier New', monospace;
+
+  h4, p { margin: 0 0 0.3rem; }
+  h4 { color: #00b4d8; }
+  p { font-size: 0.8rem; }
+  .empty { color: #888; }
+}
+
 .hud {
   display: flex;
   gap: 1rem;

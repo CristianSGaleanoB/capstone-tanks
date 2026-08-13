@@ -1,6 +1,7 @@
-import { Injectable, signal } from "@angular/core";
+import { inject, Injectable, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
 import { HUB_URL } from "./config";
+import { MqttPowerUpFeedService } from './mqtt-power-up-feed.service';
 
 export interface TankSnapshot {
     playerName: string;
@@ -31,6 +32,7 @@ export interface PowerUpSnapshot {
 
 @Injectable({ providedIn: 'root'})
 export class GameService {
+    private readonly mqttPowerUpFeed = inject(MqttPowerUpFeedService);
     private hubConnection! : HubConnection;
     readonly playerName = signal('');
     private currentRoomId: number | null = null;
@@ -59,11 +61,15 @@ export class GameService {
 
     joinGame(playerName: string, roomId: number): Promise<boolean> {
         this.currentRoomId = roomId;
-        return this.hubConnection.invoke<boolean>("JoinGame", playerName, roomId);
+        return this.hubConnection.invoke<boolean>("JoinGame", playerName, roomId).then((accepted) => {
+            if (accepted) this.mqttPowerUpFeed.startRoom(roomId);
+            return accepted;
+        });
     }
 
     leaveGame(): Promise<void> {
         this.currentRoomId = null;
+        this.mqttPowerUpFeed.stop();
         return this.hubConnection.invoke("LeaveGame")
             .catch(err => console.error('LeaveGame failed', err));
     }
