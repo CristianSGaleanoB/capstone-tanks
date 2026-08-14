@@ -25,4 +25,28 @@ describe('MqttPowerUpEventsStore', () => {
     expect(store.events()[0].deliveryLatencyMs).toBe(125);
     expect(store.averageDeliveryLatencyMs()).toBe(125);
   });
+
+  it('hydrates room history once and ignores QoS redeliveries without changing latency metrics', () => {
+    const store = TestBed.inject(MqttPowerUpEventsStore);
+    const historicalEvent = {
+      eventId: 'event-history-1',
+      eventType: 'tank.hit' as const,
+      roomId: 7,
+      occurredAt: new Date(1_000).toISOString(),
+      ownerPlayerName: 'player-1',
+      hitPlayerName: 'player-2',
+      x: 4,
+      y: 5,
+      remainingHealth: 2,
+      targetDestroyed: false,
+    };
+
+    store.hydrate([historicalEvent]);
+    store.record(historicalEvent, 2_000);
+    store.hydrate([historicalEvent]);
+
+    expect(store.events()).toHaveLength(1);
+    expect(store.events()[0]).toMatchObject({ eventId: 'event-history-1', deliveryLatencyMs: 0 });
+    expect(store.averageDeliveryLatencyMs()).toBe(0);
+  });
 });

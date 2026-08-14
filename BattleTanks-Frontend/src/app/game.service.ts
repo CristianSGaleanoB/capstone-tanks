@@ -47,6 +47,12 @@ export class GameService {
       .withAutomaticReconnect()
       .build();
 
+    this.hubConnection.on(
+      'GameEventHistory',
+      (events: import('./store/mqtt-power-up-events.store').MqttGameEvent[]) =>
+        this.mqttPowerUpFeed.hydrateHistory(events),
+    );
+
     this.hubConnection.onreconnected(() => {
       if (this.currentRoomId !== null && this.playerName()) {
         this.hubConnection

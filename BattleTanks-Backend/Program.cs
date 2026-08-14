@@ -3,6 +3,7 @@ using BattleTanks_Backend.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,8 +49,13 @@ builder.Services.AddScoped<RoomService>();
 
 builder.Services.AddSingleton<IGameRoomService, GameRoomService>();
 builder.Services.Configure<MqttOptions>(builder.Configuration.GetSection(MqttOptions.SectionName));
+builder.Services.Configure<RedisOptions>(builder.Configuration.GetSection(RedisOptions.SectionName));
+builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
+    ConnectionMultiplexer.Connect(builder.Configuration.GetValue<string>("Redis:ConnectionString") ?? "localhost:6379,abortConnect=false"));
+builder.Services.AddSingleton<IRoomEventHistory, RedisRoomEventHistory>();
 builder.Services.AddSingleton<IGameEventPublisher, MqttGameEventPublisher>();
 builder.Services.AddHostedService(sp => (MqttGameEventPublisher)sp.GetRequiredService<IGameEventPublisher>());
+builder.Services.AddHostedService<MqttGameEventArchiveService>();
 builder.Services.AddHostedService<GameLoopBackgroundService>();
 builder.Services.AddHostedService<EmptyRoomCleanupBackgroundService>();
 

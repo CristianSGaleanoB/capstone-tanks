@@ -45,10 +45,23 @@ export const MqttPowerUpEventsStore = signalStore(
   })),
   withMethods((store) => ({
     record(event: MqttGameEvent, receivedAt = Date.now()): void {
+      if (store.events().some((existingEvent) => existingEvent.eventId === event.eventId)) return;
       const deliveryLatencyMs = Math.max(0, receivedAt - new Date(event.occurredAt).getTime());
       patchState(store, {
         events: [{ ...event, deliveryLatencyMs }, ...store.events()].slice(0, MAX_EVENTS),
       });
+    },
+    hydrate(events: MqttGameEvent[]): void {
+      const seenEventIds = new Set(store.events().map((event) => event.eventId));
+      const hydratedEvents = events
+        .filter((event) => !seenEventIds.has(event.eventId))
+        .map((event) => {
+          seenEventIds.add(event.eventId);
+          return { ...event, deliveryLatencyMs: 0 };
+        });
+      if (hydratedEvents.length) {
+        patchState(store, { events: [...hydratedEvents, ...store.events()].slice(0, MAX_EVENTS) });
+      }
     },
     setConnectionState(connectionState: MqttPowerUpEventsState['connectionState']): void {
       patchState(store, { connectionState });

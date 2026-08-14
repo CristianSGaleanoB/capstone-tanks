@@ -4,7 +4,11 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace BattleTanks_Backend.Hubs;
 
-public class GameHub(IGameRoomService gameRoomService, IPlayerRepository playerRepository, RoomService roomService) : Hub
+public class GameHub(
+    IGameRoomService gameRoomService,
+    IPlayerRepository playerRepository,
+    RoomService roomService,
+    IRoomEventHistory eventHistory) : Hub
 {
     private static readonly ConcurrentDictionary<string, string> ConnectionToPlayer = new();
     private static readonly ConcurrentDictionary<string, int> ConnectionToRoomId = new();
@@ -39,6 +43,8 @@ public class GameHub(IGameRoomService gameRoomService, IPlayerRepository playerR
         var destroyedBlocks = gameRoomService.GetDestroyedBlocks(roomId);
         var powerUps = gameRoomService.GetPowerUps(roomId);
         await Clients.Caller.SendCoreAsync("GameStateSnapshot", [tanks, destroyedBlocks, powerUps]);
+        var history = await eventHistory.GetAsync(roomId, Context.ConnectionAborted);
+        await Clients.Caller.SendCoreAsync("GameEventHistory", [history]);
 
         await Clients.Group(roomGroup).SendCoreAsync("PlayerJoined", [tank]);
 

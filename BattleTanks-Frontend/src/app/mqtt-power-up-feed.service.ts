@@ -68,6 +68,10 @@ export class MqttPowerUpFeedService {
     this.store.reset();
   }
 
+  hydrateHistory(events: MqttGameEvent[]): void {
+    this.store.hydrate(events);
+  }
+
   private subscribe(topic: string): void {
     if (!this.client || this.subscribedTopic === topic) return;
     if (this.subscribedTopic) this.client.unsubscribe(this.subscribedTopic);
