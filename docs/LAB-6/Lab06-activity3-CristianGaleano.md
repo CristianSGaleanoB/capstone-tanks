@@ -28,18 +28,10 @@ La interfaz identifica cada evento por `eventId`. Al hidratar el historial y al 
 
 ## Evidencia
 
-### Suscriptor MQTT y servicio backend
+![](image-5.png)
 
-![El backend se conecta al broker MQTT para archivar los eventos de las salas](image-5.png)
+![](image-4.png)
 
-### Eventos archivados en Redis
+![](image-3.png)
 
-![Redis conserva la lista de eventos MQTT por sala](image-4.png)
-
-### Verificación automatizada
-
-![Pruebas, formato y compilación completados correctamente](image-3.png)
-
-### Historial restaurado al unirse a una sala
-
-![Un jugador nuevo recibe los eventos archivados sin alterar el estado del juego](image-6.png)
+![](image-6.png)
