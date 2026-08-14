@@ -41,18 +41,22 @@ export class WaitingRoom {
 
   readonly joined = signal(false);
   readonly chatMessage = signal('');
-
   readonly rooms = signal<Room[]>([]);
   readonly roomError = signal<string | null>(null);
   readonly newRoomMap = signal('map-1');
 
   readonly benchmarks = signal<Benchmark[]>([]);
+  private latestRoomRequest = 0;
 
   constructor() {
-    effect(() => {
-      if (this.authed()) {
-        this.loadRooms();
+    effect((onCleanup) => {
+      if (!this.authed() || this.joined()) {
+        return;
       }
+
+      this.loadRooms();
+      const pollId = window.setInterval(() => this.loadRooms(), 5_000);
+      onCleanup(() => window.clearInterval(pollId));
     });
   }
 
@@ -62,12 +66,16 @@ export class WaitingRoom {
 
   loadRooms(): void {
     const started = performance.now();
+    const requestId = ++this.latestRoomRequest;
     this.roomService.listRooms().subscribe({
       next: (rooms) => {
+        if (requestId !== this.latestRoomRequest) return;
         this.recordBenchmark('GET /api/room', started);
         this.rooms.set(rooms);
+        this.roomError.set(null);
       },
       error: (err: HttpErrorResponse) => {
+        if (requestId !== this.latestRoomRequest) return;
         this.recordBenchmark('GET /api/room', started);
         this.roomError.set(this.extractErrorMessage(err));
       },
@@ -137,12 +145,10 @@ export class WaitingRoom {
     this.loadRooms();
   }
 
-  sendMessage(): void {
-    const msg = this.chatMessage().trim();
-    if (!msg) return;
-
-    this.gameService.sendMessage(this.playerName(), msg);
-    this.chatMessage.set('');
+  async sendMessage(): Promise<void> {
+    if (await this.gameService.sendMessage(this.chatMessage())) {
+      this.chatMessage.set('');
+    }
   }
 
   private recordBenchmark(endpoint: string, startedAt: number): void {

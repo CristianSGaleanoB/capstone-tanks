@@ -21,5 +21,14 @@ public class EfGameSessionRepository : IGameSessionRepository
 
     public async Task AddAsync(GameSession session) => await _context.GameSessions.AddAsync(session);
 
+    public Task<int> DeleteExpiredEmptyWaitingRoomsAsync(DateTime cutoff) =>
+        _context.GameSessions
+            .Where(session =>
+                session.Status == GameSessionStatus.Waiting &&
+                session.EmptySince != null &&
+                session.EmptySince <= cutoff &&
+                !session.Players.Any())
+            .ExecuteDeleteAsync();
+
     public Task SaveChangesAsync() => _context.SaveChangesAsync();
 }

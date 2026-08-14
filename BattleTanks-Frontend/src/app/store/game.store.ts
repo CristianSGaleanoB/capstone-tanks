@@ -1,11 +1,5 @@
 import { computed } from '@angular/core';
-import {
-  signalStore,
-  withState,
-  withComputed,
-  withMethods,
-  patchState,
-} from '@ngrx/signals';
+import { signalStore, withState, withComputed, withMethods, patchState } from '@ngrx/signals';
 
 type Direction = 'up' | 'down' | 'left' | 'right';
 type TankState = 'alive' | 'destroyed' | 'hurt' | 'respawning';
@@ -98,27 +92,23 @@ export const GameStore = signalStore(
 
     movePlayer(playerName: string, x: number, y: number, direction: string): void {
       patchState(store, {
-        players: store.players().map((p) =>
-          p.name === playerName
-            ? { ...p, x, y, direction: direction as Direction }
-            : p
-        ),
+        players: store
+          .players()
+          .map((p) =>
+            p.name === playerName ? { ...p, x, y, direction: direction as Direction } : p,
+          ),
       });
     },
 
     addScore(playerName: string, score: number): void {
       patchState(store, {
-        players: store.players().map((p) =>
-          p.name === playerName ? { ...p, score } : p
-        ),
+        players: store.players().map((p) => (p.name === playerName ? { ...p, score } : p)),
       });
     },
 
     setAmmo(playerName: string, ammo: number): void {
       patchState(store, {
-        players: store.players().map((p) =>
-          p.name === playerName ? { ...p, ammo } : p
-        ),
+        players: store.players().map((p) => (p.name === playerName ? { ...p, ammo } : p)),
       });
     },
 
@@ -135,7 +125,11 @@ export const GameStore = signalStore(
       });
     },
 
-    setBuffExpiry(playerName: string, buff: 'ammoBoost' | 'invulnerability', expiresAt: string | null): void {
+    setBuffExpiry(
+      playerName: string,
+      buff: 'ammoBoost' | 'invulnerability',
+      expiresAt: string | null,
+    ): void {
       patchState(store, {
         players: store.players().map((p) => {
           if (p.name !== playerName) return p;
@@ -149,5 +143,5 @@ export const GameStore = signalStore(
     reset(): void {
       patchState(store, { players: [] });
     },
-  }))
+  })),
 );

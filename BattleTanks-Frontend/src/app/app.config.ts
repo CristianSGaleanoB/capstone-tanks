@@ -31,5 +31,5 @@ export const appConfig: ApplicationConfig = {
       },
       initOptions: {},
     }),
-  ]
+  ],
 };

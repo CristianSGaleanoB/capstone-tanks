@@ -4,6 +4,8 @@ namespace BattleTanks_Backend.Application;
 
 public class RoomService
 {
+    private static readonly SemaphoreSlim LifecycleLock = new(1, 1);
+    private static readonly TimeSpan EmptyRoomLifetime = TimeSpan.FromMinutes(15);
     private readonly IGameSessionRepository _sessionRepository;
 
     public RoomService(IGameSessionRepository sessionRepository)
@@ -14,15 +16,20 @@ public class RoomService
     public async Task<List<GameSession>> ListRoomsAsync()
     {
         var rooms = await _sessionRepository.GetAllAsync();
-        return rooms.Where(r => r.Players.Count > 0).ToList();
+        return rooms
+            .Where(r => r.Status == GameSessionStatus.Waiting && r.Players.Count < GameSession.MaxPlayers)
+            .ToList();
     }
 
     public async Task<GameSession> CreateRoomAsync(string? mapName)
     {
+        var now = DateTime.UtcNow;
         var session = new GameSession
         {
             MapName = string.IsNullOrWhiteSpace(mapName) ? "map-1" : mapName,
             Status = GameSessionStatus.Waiting,
+            CreatedAt = now,
+            EmptySince = now,
         };
 
         await _sessionRepository.AddAsync(session);
@@ -32,46 +39,87 @@ public class RoomService
 
     public async Task<RoomJoinResult> JoinRoomAsync(int roomId, int playerId)
     {
-        var session = await _sessionRepository.GetByIdAsync(roomId);
-        if (session is null)
+        await LifecycleLock.WaitAsync();
+        try
         {
-            return RoomJoinResult.Failure(RoomJoinOutcome.RoomNotFound);
+            var session = await _sessionRepository.GetByIdAsync(roomId);
+            if (session is null)
+            {
+                return RoomJoinResult.Failure(RoomJoinOutcome.RoomNotFound);
+            }
+
+            var alreadyInRoom = session.Players.Any(p => p.PlayerId == playerId);
+
+            if (!alreadyInRoom && session.Players.Count >= GameSession.MaxPlayers)
+            {
+                return RoomJoinResult.Failure(RoomJoinOutcome.RoomFull);
+            }
+
+            await LeaveOtherRoomsAsync(playerId, exceptRoomId: roomId);
+
+            if (!alreadyInRoom)
+            {
+                session.Players.Add(new RoomPlayer { GameSessionId = roomId, PlayerId = playerId });
+            }
+
+            session.EmptySince = null;
+
+            if (session.Players.Count >= GameSession.MaxPlayers)
+            {
+                session.Status = GameSessionStatus.InProgress;
+            }
+
+            await _sessionRepository.SaveChangesAsync();
+
+            return RoomJoinResult.Success(session);
         }
-
-        var alreadyInRoom = session.Players.Any(p => p.PlayerId == playerId);
-
-        if (!alreadyInRoom && session.Players.Count >= GameSession.MaxPlayers)
+        finally
         {
-            return RoomJoinResult.Failure(RoomJoinOutcome.RoomFull);
+            LifecycleLock.Release();
         }
-
-        await LeaveOtherRoomsAsync(playerId, exceptRoomId: roomId);
-
-        if (!alreadyInRoom)
-        {
-            session.Players.Add(new RoomPlayer { GameSessionId = roomId, PlayerId = playerId });
-        }
-
-        if (session.Players.Count >= GameSession.MaxPlayers)
-        {
-            session.Status = GameSessionStatus.InProgress;
-        }
-
-        await _sessionRepository.SaveChangesAsync();
-
-        return RoomJoinResult.Success(session);
     }
 
     public async Task LeaveRoomAsync(int roomId, int playerId)
     {
-        var session = await _sessionRepository.GetByIdAsync(roomId);
-        if (session is null)
+        await LifecycleLock.WaitAsync();
+        try
         {
-            return;
-        }
+            var session = await _sessionRepository.GetByIdAsync(roomId);
+            if (session is null)
+            {
+                return;
+            }
 
-        session.Players.RemoveAll(p => p.PlayerId == playerId);
-        await _sessionRepository.SaveChangesAsync();
+            session.Players.RemoveAll(p => p.PlayerId == playerId);
+            if (session.Players.Count == 0)
+            {
+                session.EmptySince = DateTime.UtcNow;
+            }
+
+            if (session.Players.Count < GameSession.MaxPlayers)
+            {
+                session.Status = GameSessionStatus.Waiting;
+            }
+
+            await _sessionRepository.SaveChangesAsync();
+        }
+        finally
+        {
+            LifecycleLock.Release();
+        }
+    }
+
+    public async Task<int> DeleteExpiredEmptyRoomsAsync()
+    {
+        await LifecycleLock.WaitAsync();
+        try
+        {
+            return await _sessionRepository.DeleteExpiredEmptyWaitingRoomsAsync(DateTime.UtcNow - EmptyRoomLifetime);
+        }
+        finally
+        {
+            LifecycleLock.Release();
+        }
     }
 
     private async Task LeaveOtherRoomsAsync(int playerId, int exceptRoomId)
@@ -80,6 +128,15 @@ public class RoomService
         foreach (var room in rooms.Where(r => r.Id != exceptRoomId))
         {
             room.Players.RemoveAll(p => p.PlayerId == playerId);
+            if (room.Players.Count == 0)
+            {
+                room.EmptySince = DateTime.UtcNow;
+            }
+
+            if (room.Players.Count < GameSession.MaxPlayers)
+            {
+                room.Status = GameSessionStatus.Waiting;
+            }
         }
     }
 }

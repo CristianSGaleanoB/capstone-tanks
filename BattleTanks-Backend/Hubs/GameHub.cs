@@ -75,14 +75,21 @@ public class GameHub(IGameRoomService gameRoomService, IPlayerRepository playerR
         await group.SendCoreAsync("AmmoUpdated", [playerName, spawn.RemainingAmmo]);
     }
 
-    public Task SendMessage(string playerName, string message)
+    public Task SendMessage(string message)
     {
-        if (!ConnectionToRoomId.TryGetValue(Context.ConnectionId, out var roomId))
+        if (!ConnectionToRoomId.TryGetValue(Context.ConnectionId, out var roomId) ||
+            !ConnectionToPlayer.TryGetValue(Context.ConnectionId, out var playerName))
         {
             return Task.CompletedTask;
         }
 
-        return Clients.Group(RoomGroupName(roomId)).SendCoreAsync("PlayerMessage", [playerName, message]);
+        var trimmedMessage = message?.Trim();
+        if (string.IsNullOrEmpty(trimmedMessage) || trimmedMessage.Length > 500)
+        {
+            throw new HubException("Message must contain 1 to 500 non-whitespace characters.");
+        }
+
+        return Clients.Group(RoomGroupName(roomId)).SendCoreAsync("PlayerMessage", [playerName, trimmedMessage]);
     }
 
     public async Task LeaveGame()

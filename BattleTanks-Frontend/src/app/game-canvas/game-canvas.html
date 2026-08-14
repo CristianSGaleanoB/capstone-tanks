@@ -1,7 +1,10 @@
 <div class="game-toolbar">
   <button (click)="leaveGame()">Salir de la partida</button>
   <span class="latency">Latencia: {{ latencyStore.averageMs() }} ms</span>
-  <span class="latency">MQTT: {{ mqttPowerUpEventsStore.connectionState() }} · {{ mqttPowerUpEventsStore.averageDeliveryLatencyMs() }} ms</span>
+  <span class="latency"
+    >MQTT: {{ mqttPowerUpEventsStore.connectionState() }} ·
+    {{ mqttPowerUpEventsStore.averageDeliveryLatencyMs() }} ms</span
+  >
 </div>
 
 <canvas #gameCanvas width="800" height="600"></canvas>
@@ -11,16 +14,22 @@
     <div class="hud-card">
       <h4>{{ player.name }}</h4>
       <p class="hearts">
-        @for (i of [1,2,3,4,5]; track i) {
+        @for (i of [1, 2, 3, 4, 5]; track i) {
           <span>{{ i <= player.health ? '♥' : '♡' }}</span>
         }
       </p>
       <p>Munición: {{ player.ammo }} / {{ player.maxAmmo }}</p>
       <p>Puntos: {{ player.score }}</p>
       @switch (player.tankState) {
-        @case ('alive') { <p class="state alive">Vivo</p> }
-        @case ('hurt') { <p class="state hurt">Herido</p> }
-        @case ('destroyed') { <p class="state destroyed">Muerto</p> }
+        @case ('alive') {
+          <p class="state alive">Vivo</p>
+        }
+        @case ('hurt') {
+          <p class="state hurt">Herido</p>
+        }
+        @case ('destroyed') {
+          <p class="state destroyed">Muerto</p>
+        }
       }
     </div>
   }
@@ -37,13 +46,26 @@
       <p class="empty">No messages yet</p>
     }
   </div>
+  <div class="chat-input">
+    <input
+      type="text"
+      maxlength="500"
+      placeholder="Type a message..."
+      aria-label="Chat message"
+      [value]="chatMessage()"
+      #chatInput
+      (input)="chatMessage.set(chatInput.value)"
+      (keydown.enter)="sendMessage()"
+    />
+    <button (click)="sendMessage()" [disabled]="!chatMessage().trim()">Send</button>
+  </div>
 </section>
 
 <section class="mqtt-feed">
-  <h4>Power-up event feed (MQTT)</h4>
+  <h4>Eventos confirmados (MQTT, solo informativo)</h4>
   @for (event of mqttPowerUpEventsStore.events(); track event.eventId) {
-    <p>{{ event.eventType }} · {{ event.type }} · {{ event.deliveryLatencyMs }} ms</p>
+    <p>{{ describeMqttEvent(event) }} · {{ event.deliveryLatencyMs }} ms</p>
   } @empty {
-    <p class="empty">Waiting for confirmed MQTT events...</p>
+    <p class="empty">Esperando eventos confirmados...</p>
   }
 </section>

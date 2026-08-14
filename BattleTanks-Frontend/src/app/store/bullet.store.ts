@@ -16,15 +16,15 @@ export const BulletsStore = signalStore(
       patchState(store, { bullets: [...store.bullets(), bullet] });
     },
     removeBullet(id: string): void {
-      patchState(store, { bullets: store.bullets().filter(b => b.id !== id) });
+      patchState(store, { bullets: store.bullets().filter((b) => b.id !== id) });
     },
     updateBullet(id: string, x: number, y: number): void {
       patchState(store, {
-        bullets: store.bullets().map(b => b.id === id ? { ...b, x, y } : b),
+        bullets: store.bullets().map((b) => (b.id === id ? { ...b, x, y } : b)),
       });
     },
     reset(): void {
       patchState(store, { bullets: [] });
     },
-  }))
+  })),
 );

@@ -5,6 +5,8 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:BattleTanks-Frontend": "node dist/BattleTanks-Frontend/server/server.mjs"
@@ -49,6 +51,7 @@
     "@types/express": "^5.0.1",
     "@types/node": "^20.17.19",
     "jsdom": "^27.1.0",
+    "prettier": "^3.9.6",
     "typescript": "~5.9.2",
     "vitest": "^4.0.8"
   }

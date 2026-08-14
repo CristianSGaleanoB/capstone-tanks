@@ -15,49 +15,59 @@ public sealed class MqttOptions
     public string ClientId { get; init; } = "battle-tanks-backend";
 }
 
-public interface IPowerUpEventPublisher
+public interface IGameEventPublisher
 {
-    void Publish(PowerUpMqttEvent @event);
+    void Publish(GameMqttEvent @event);
 }
 
-public sealed record PowerUpMqttEvent(
+public sealed record GameMqttEvent(
     Guid EventId,
     string EventType,
     int RoomId,
     DateTimeOffset OccurredAt,
-    string? PowerUpId,
-    PowerUpType Type,
-    string? PlayerName,
-    int? X,
-    int? Y)
+    string TopicCategory,
+    string? PowerUpId = null,
+    PowerUpType? Type = null,
+    string? PlayerName = null,
+    string? OwnerPlayerName = null,
+    string? HitPlayerName = null,
+    int? X = null,
+    int? Y = null,
+    int? RemainingHealth = null,
+    bool? TargetDestroyed = null)
 {
-    public static PowerUpMqttEvent Spawned(int roomId, PowerUpState powerUp) =>
-        new(Guid.NewGuid(), "power-up.spawned", roomId, DateTimeOffset.UtcNow, powerUp.Id, powerUp.Type, null, powerUp.X, powerUp.Y);
+    public static GameMqttEvent Spawned(int roomId, PowerUpState powerUp) =>
+        new(Guid.NewGuid(), "power-up.spawned", roomId, DateTimeOffset.UtcNow, "power-ups", powerUp.Id, powerUp.Type, X: powerUp.X, Y: powerUp.Y);
 
-    public static PowerUpMqttEvent Collected(int roomId, PowerUpTickResult result) =>
-        new(Guid.NewGuid(), "power-up.collected", roomId, DateTimeOffset.UtcNow, result.PowerUpId, result.Type, result.PlayerName, null, null);
+    public static GameMqttEvent Collected(int roomId, PowerUpTickResult result) =>
+        new(Guid.NewGuid(), "power-up.collected", roomId, DateTimeOffset.UtcNow, "power-ups", result.PowerUpId, result.Type, result.PlayerName);
 
-    public static PowerUpMqttEvent EffectEnded(int roomId, PowerUpTickResult result) =>
-        new(Guid.NewGuid(), "power-up.effect-ended", roomId, DateTimeOffset.UtcNow, null, result.Type, result.PlayerName, null, null);
+    public static GameMqttEvent EffectEnded(int roomId, PowerUpTickResult result) =>
+        new(Guid.NewGuid(), "power-up.effect-ended", roomId, DateTimeOffset.UtcNow, "power-ups", Type: result.Type, PlayerName: result.PlayerName);
 
-    public string Topic => $"tanks/rooms/{RoomId}/power-ups";
+    public static GameMqttEvent TankHit(int roomId, BulletTickResult result) =>
+        new(Guid.NewGuid(), result.HitPlayerHealth <= 0 ? "tank.destroyed" : "tank.hit", roomId, DateTimeOffset.UtcNow, "collisions",
+            OwnerPlayerName: result.OwnerPlayerName, HitPlayerName: result.HitPlayerName, X: result.X, Y: result.Y,
+            RemainingHealth: result.HitPlayerHealth, TargetDestroyed: result.HitPlayerHealth <= 0);
+
+    public string Topic => $"tanks/rooms/{RoomId}/{TopicCategory}";
 }
 
-public sealed class MqttPowerUpEventPublisher(
+public sealed class MqttGameEventPublisher(
     IOptions<MqttOptions> options,
-    ILogger<MqttPowerUpEventPublisher> logger) : BackgroundService, IPowerUpEventPublisher
+    ILogger<MqttGameEventPublisher> logger) : BackgroundService, IGameEventPublisher
 {
     private readonly MqttOptions settings = options.Value;
-    private readonly Channel<PowerUpMqttEvent> events = Channel.CreateBounded<PowerUpMqttEvent>(
+    private readonly Channel<GameMqttEvent> events = Channel.CreateBounded<GameMqttEvent>(
         new BoundedChannelOptions(256) { FullMode = BoundedChannelFullMode.Wait, SingleReader = true });
     private readonly MqttClientFactory factory = new();
     private IMqttClient? client;
 
-    public void Publish(PowerUpMqttEvent @event)
+    public void Publish(GameMqttEvent @event)
     {
         if (!events.Writer.TryWrite(@event))
         {
-            logger.LogWarning("Dropped MQTT power-up event {EventId} because the publish queue is full", @event.EventId);
+            logger.LogWarning("Dropped MQTT game event {EventId} because the publish queue is full", @event.EventId);
         }
     }
 
@@ -102,7 +112,7 @@ public sealed class MqttPowerUpEventPublisher(
             .Build();
 
         await client!.ConnectAsync(mqttOptions, cancellationToken);
-        logger.LogInformation("Connected MQTT power-up publisher to {Host}:{Port}", settings.Host, settings.Port);
+        logger.LogInformation("Connected MQTT game-event publisher to {Host}:{Port}", settings.Host, settings.Port);
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)

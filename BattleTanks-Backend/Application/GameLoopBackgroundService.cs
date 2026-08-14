@@ -6,7 +6,7 @@ namespace BattleTanks_Backend.Application;
 public class GameLoopBackgroundService(
     IGameRoomService gameRoomService,
     IHubContext<GameHub> hubContext,
-    IPowerUpEventPublisher powerUpEventPublisher) : BackgroundService
+    IGameEventPublisher gameEventPublisher) : BackgroundService
 {
     private static readonly TimeSpan BulletTickInterval = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan AmmoRegenInterval = TimeSpan.FromSeconds(2);
@@ -66,7 +66,7 @@ public class GameLoopBackgroundService(
 
                 var group = hubContext.Clients.Group(GameHub.RoomGroupName(roomId));
                 await group.SendCoreAsync("PowerUpSpawned", [powerUp.Id, powerUp.Type, powerUp.X, powerUp.Y]);
-                powerUpEventPublisher.Publish(PowerUpMqttEvent.Spawned(roomId, powerUp));
+                gameEventPublisher.Publish(GameMqttEvent.Spawned(roomId, powerUp));
             }
         }
     }
@@ -85,12 +85,12 @@ public class GameLoopBackgroundService(
                     {
                         case PowerUpTickOutcome.Collected:
                             await group.SendCoreAsync("PowerUpCollected", [result.PowerUpId, result.PlayerName, result.Type]);
-                            powerUpEventPublisher.Publish(PowerUpMqttEvent.Collected(roomId, result));
+                            gameEventPublisher.Publish(GameMqttEvent.Collected(roomId, result));
                             break;
 
                         case PowerUpTickOutcome.Expired:
                             await group.SendCoreAsync("PowerUpEffectEnded", [result.PlayerName, result.Type]);
-                            powerUpEventPublisher.Publish(PowerUpMqttEvent.EffectEnded(roomId, result));
+                            gameEventPublisher.Publish(GameMqttEvent.EffectEnded(roomId, result));
                             break;
                     }
                 }
@@ -133,6 +133,10 @@ public class GameLoopBackgroundService(
                 if (result.ShooterScore is { } killScore)
                 {
                     await group.SendCoreAsync("ScoreUpdated", [result.OwnerPlayerName, killScore]);
+                }
+                if (result.HitPlayerName is not null && result.HitPlayerHealth is not null)
+                {
+                    gameEventPublisher.Publish(GameMqttEvent.TankHit(roomId, result));
                 }
                 break;
         }

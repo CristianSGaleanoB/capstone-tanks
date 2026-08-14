@@ -12,19 +12,19 @@ export class Tank {
   readonly store = inject(GameStore);
 
   readonly directionKey: Record<string, string> = {
-    'ArrowUp': 'up',
-    'ArrowDown': 'down',
-    'ArrowLeft': 'left',
-    'ArrowRight': 'right'
+    ArrowUp: 'up',
+    ArrowDown: 'down',
+    ArrowLeft: 'left',
+    ArrowRight: 'right',
   };
 
-  @HostListener('document:keydown', [ '$event' ])
+  @HostListener('document:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
     const direction = this.directionKey[event.key];
-    if(direction){
-      this.gameService.sendMove("TestPlayer", direction);
+    if (direction) {
+      this.gameService.sendMove('TestPlayer', direction);
     }
 
-    console.log("Key press: ", event.key);
+    console.log('Key press: ', event.key);
   }
 }

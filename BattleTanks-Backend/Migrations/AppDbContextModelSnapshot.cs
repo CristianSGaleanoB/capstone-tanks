@@ -33,6 +33,9 @@ namespace BattleTanks_Backend.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("EmptySince")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("MapName")
                         .IsRequired()
                         .HasColumnType("text");

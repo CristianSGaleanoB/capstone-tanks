@@ -23,7 +23,10 @@ describe('GameStore', () => {
     it('should populate players from a full snapshot', () => {
       const store = setup();
 
-      store.hydratePlayers([snapshot('Player1', { x: 1, y: 1 }), snapshot('Player2', { x: 18, y: 1 })]);
+      store.hydratePlayers([
+        snapshot('Player1', { x: 1, y: 1 }),
+        snapshot('Player2', { x: 18, y: 1 }),
+      ]);
 
       expect(store.players().length).toBe(2);
       expect(store.players()[0]).toMatchObject({ name: 'Player1', x: 1, y: 1 });

@@ -15,5 +15,5 @@ export const ChatStore = signalStore(
     reset(): void {
       patchState(store, { messages: [] });
     },
-  }))
+  })),
 );

@@ -7,5 +7,6 @@ public interface IGameSessionRepository
     Task<List<GameSession>> GetAllAsync();
     Task<GameSession?> GetByIdAsync(int id);
     Task AddAsync(GameSession session);
+    Task<int> DeleteExpiredEmptyWaitingRoomsAsync(DateTime cutoff);
     Task SaveChangesAsync();
 }

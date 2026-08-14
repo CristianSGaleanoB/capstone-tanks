@@ -73,9 +73,9 @@
       }
     </aside>
 
-    <section class="chat">
+    <section class="chat" aria-label="Room chat">
       <h3>Chat</h3>
-      <div class="messages">
+      <div class="messages" aria-live="polite">
         @for (msg of chatStore.messages(); track $index) {
           <div class="msg">
             <strong>{{ msg.playerName }}:</strong> {{ msg.message }}
@@ -87,13 +87,15 @@
       <div class="chat-input">
         <input
           type="text"
+          maxlength="500"
           placeholder="Type a message..."
+          aria-label="Chat message"
           [value]="chatMessage()"
           #chatInput
           (input)="chatMessage.set(chatInput.value)"
           (keydown.enter)="sendMessage()"
         />
-        <button (click)="sendMessage()">Send</button>
+        <button (click)="sendMessage()" [disabled]="!chatMessage().trim()">Send</button>
       </div>
     </section>
   </div>

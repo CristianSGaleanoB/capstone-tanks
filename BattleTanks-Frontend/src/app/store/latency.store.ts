@@ -67,5 +67,5 @@ export const LatencyStore = signalStore(
     reset(): void {
       patchState(store, initialState);
     },
-  }))
+  })),
 );

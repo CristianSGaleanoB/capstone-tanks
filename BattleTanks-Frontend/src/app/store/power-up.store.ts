@@ -25,5 +25,5 @@ export const PowerUpsStore = signalStore(
     reset(): void {
       patchState(store, { powerUps: [] });
     },
-  }))
+  })),
 );

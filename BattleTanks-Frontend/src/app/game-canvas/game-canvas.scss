@@ -54,6 +54,16 @@
   .empty {
     color: #888;
   }
+
+  .chat-input {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+
+    input {
+      flex: 1;
+    }
+  }
 }
 
 .mqtt-feed {
@@ -66,10 +76,19 @@
   color: #eee;
   font-family: 'Courier New', monospace;
 
-  h4, p { margin: 0 0 0.3rem; }
-  h4 { color: #00b4d8; }
-  p { font-size: 0.8rem; }
-  .empty { color: #888; }
+  h4,
+  p {
+    margin: 0 0 0.3rem;
+  }
+  h4 {
+    color: #00b4d8;
+  }
+  p {
+    font-size: 0.8rem;
+  }
+  .empty {
+    color: #888;
+  }
 }
 
 .hud {
@@ -98,7 +117,13 @@
     font-size: 1.1rem;
   }
 
-  .state.alive { color: #4caf50; }
-  .state.hurt { color: #ff9800; }
-  .state.destroyed { color: #f44336; }
+  .state.alive {
+    color: #4caf50;
+  }
+  .state.hurt {
+    color: #ff9800;
+  }
+  .state.destroyed {
+    color: #f44336;
+  }
 }

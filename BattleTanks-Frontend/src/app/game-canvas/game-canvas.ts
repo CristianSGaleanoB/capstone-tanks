@@ -1,4 +1,12 @@
-import { Component, effect, ElementRef, HostListener, inject, viewChild } from '@angular/core';
+import {
+  Component,
+  effect,
+  ElementRef,
+  HostListener,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { GameService } from '../game.service';
 import { GameStore } from '../store/game.store';
 import { MapStore } from '../store/map.store';
@@ -30,11 +38,12 @@ const POWER_UP_LABELS: Record<string, string> = {
 export class GameCanvas {
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('gameCanvas');
   readonly store = inject(GameStore);
-  readonly bulletsStore = inject(BulletsStore)
+  readonly bulletsStore = inject(BulletsStore);
   readonly powerUpsStore = inject(PowerUpsStore);
   readonly chatStore = inject(ChatStore);
   readonly latencyStore = inject(LatencyStore);
   readonly mqttPowerUpEventsStore = inject(MqttPowerUpEventsStore);
+  readonly chatMessage = signal('');
   private readonly gameService = inject(GameService);
   private readonly mapStore = inject(MapStore);
   private readonly roomService = inject(RoomService);
@@ -56,11 +65,43 @@ export class GameCanvas {
     this.bulletsStore.reset();
     this.mapStore.reset();
     this.powerUpsStore.reset();
+    this.chatStore.reset();
     this.latencyStore.reset();
   }
 
+  async sendMessage(): Promise<void> {
+    if (await this.gameService.sendMessage(this.chatMessage())) {
+      this.chatMessage.set('');
+    }
+  }
+
+  describeMqttEvent(event: {
+    eventType: string;
+    playerName?: string | null;
+    type?: string | null;
+    ownerPlayerName?: string | null;
+    hitPlayerName?: string | null;
+    remainingHealth?: number | null;
+    x: number | null;
+    y: number | null;
+  }): string {
+    switch (event.eventType) {
+      case 'power-up.spawned':
+        return `Power-up ${event.type} apareció en (${event.x}, ${event.y}).`;
+      case 'power-up.collected':
+        return `${event.playerName} recogió el power-up ${event.type}.`;
+      case 'power-up.effect-ended':
+        return `Terminó el efecto ${event.type} de ${event.playerName}.`;
+      case 'tank.destroyed':
+        return `${event.ownerPlayerName} destruyó a ${event.hitPlayerName} en (${event.x}, ${event.y}).`;
+      case 'tank.hit':
+        return `${event.ownerPlayerName} impactó a ${event.hitPlayerName}; salud restante: ${event.remainingHealth}.`;
+      default:
+        return 'Evento de juego confirmado.';
+    }
+  }
+
   private draw(): void {
-    
     const canvas = this.canvasRef()?.nativeElement;
     if (!canvas) return;
 
@@ -135,7 +176,9 @@ export class GameCanvas {
       if (hasActiveBuff) {
         ctx.beginPath();
         ctx.arc(px + 20, py + 20, 22, 0, Math.PI * 2);
-        ctx.strokeStyle = this.isBuffActive(player.invulnerabilityExpiresAt, now) ? '#00b4d8' : '#ffd60a';
+        ctx.strokeStyle = this.isBuffActive(player.invulnerabilityExpiresAt, now)
+          ? '#00b4d8'
+          : '#ffd60a';
         ctx.lineWidth = 3;
         ctx.stroke();
       }
@@ -149,7 +192,10 @@ export class GameCanvas {
       //canon
       const barrelLength = 12;
       const dirVectors: Record<string, [number, number]> = {
-        up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
+        up: [0, -1],
+        down: [0, 1],
+        left: [-1, 0],
+        right: [1, 0],
       };
       const [dx, dy] = dirVectors[player.direction];
 
@@ -159,7 +205,6 @@ export class GameCanvas {
       ctx.strokeStyle = '#b04400';
       ctx.lineWidth = 4;
       ctx.stroke();
-
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '10px monospace';
@@ -181,6 +226,10 @@ export class GameCanvas {
 
   @HostListener('document:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
+    if ((event.target as HTMLElement | null)?.tagName === 'INPUT') {
+      return;
+    }
+
     const map: Record<string, string> = {
       ArrowUp: 'up',
       ArrowDown: 'down',

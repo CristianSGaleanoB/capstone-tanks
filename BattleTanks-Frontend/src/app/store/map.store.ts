@@ -1,7 +1,7 @@
 import { computed } from '@angular/core';
 import { signalStore, withState, withComputed, withMethods, patchState } from '@ngrx/signals';
 
-export type CellType = 0 | 1 | 2; 
+export type CellType = 0 | 1 | 2;
 
 export interface MapState {
   cols: number;
@@ -23,7 +23,13 @@ function buildInitialMap(): CellType[][] {
     cells.push(row);
   }
 
-  [[3, 3], [3, 11], [16, 3], [16, 11], [10, 7]].forEach(([x, y]) => {
+  [
+    [3, 3],
+    [3, 11],
+    [16, 3],
+    [16, 11],
+    [10, 7],
+  ].forEach(([x, y]) => {
     cells[y][x] = 2;
   });
 
@@ -57,5 +63,5 @@ export const MapStore = signalStore(
     reset(): void {
       patchState(store, { cells: buildInitialMap() });
     },
-  }))
+  })),
 );

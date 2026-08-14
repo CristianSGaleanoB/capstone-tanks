@@ -2,20 +2,29 @@ import { computed } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { PowerUpType } from './power-up.store';
 
-export interface MqttPowerUpEvent {
+export interface MqttGameEvent {
   eventId: string;
-  eventType: 'power-up.spawned' | 'power-up.collected' | 'power-up.effect-ended';
+  eventType:
+    | 'power-up.spawned'
+    | 'power-up.collected'
+    | 'power-up.effect-ended'
+    | 'tank.hit'
+    | 'tank.destroyed';
   roomId: number;
   occurredAt: string;
-  powerUpId: string | null;
-  type: PowerUpType;
-  playerName: string | null;
+  powerUpId?: string | null;
+  type?: PowerUpType | null;
+  playerName?: string | null;
+  ownerPlayerName?: string | null;
+  hitPlayerName?: string | null;
   x: number | null;
   y: number | null;
+  remainingHealth?: number | null;
+  targetDestroyed?: boolean | null;
 }
 
 interface MqttPowerUpEventsState {
-  events: Array<MqttPowerUpEvent & { deliveryLatencyMs: number }>;
+  events: Array<MqttGameEvent & { deliveryLatencyMs: number }>;
   connectionState: 'disconnected' | 'connecting' | 'connected';
 }
 
@@ -28,12 +37,14 @@ export const MqttPowerUpEventsStore = signalStore(
     averageDeliveryLatencyMs: computed(() => {
       const samples = events();
       return samples.length
-        ? Math.round(samples.reduce((sum, event) => sum + event.deliveryLatencyMs, 0) / samples.length)
+        ? Math.round(
+            samples.reduce((sum, event) => sum + event.deliveryLatencyMs, 0) / samples.length,
+          )
         : 0;
     }),
   })),
   withMethods((store) => ({
-    record(event: MqttPowerUpEvent, receivedAt = Date.now()): void {
+    record(event: MqttGameEvent, receivedAt = Date.now()): void {
       const deliveryLatencyMs = Math.max(0, receivedAt - new Date(event.occurredAt).getTime());
       patchState(store, {
         events: [{ ...event, deliveryLatencyMs }, ...store.events()].slice(0, MAX_EVENTS),
@@ -45,5 +56,5 @@ export const MqttPowerUpEventsStore = signalStore(
     reset(): void {
       patchState(store, { events: [], connectionState: 'disconnected' });
     },
-  }))
+  })),
 );
