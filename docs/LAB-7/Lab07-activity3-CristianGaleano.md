@@ -311,6 +311,10 @@ Aplicación:
 └─ Latencia p95: 30ms (reads en replicas)
 ```
 
+![PostgreSQL Streaming Replication Setup](activity3-read-replicas.png)
+
+*Diagrama: Arquitectura Primary-Replica con replicación streaming automática*
+
 ### 7.3 Fase 3 (6 meses): Sharding
 
 ```
@@ -318,6 +322,20 @@ Aplicación:
 └─ Soporta: 40,000 jugadores
 └─ Latencia p95: 50ms (sharding overhead)
 ```
+
+![Sharding Architecture (PlayerId % 4)](activity3-sharding-topology.png)
+
+*Diagrama: Distribución de jugadores entre 4 shards con router PlayerId % 4*
+
+## 8. Monitoreo y Grafanas
+
+![Latency Monitoring Dashboard](activity3-latency-monitoring.png)
+
+*Captura: Grafana dashboard mostrando p95 latency, query times, connection pool utilization*
+
+![Database Load Test Results](activity3-load-test-results.png)
+
+*Gráfica: Throughput (req/sec) vs Players Connected bajo carga simulada*
 
 ## 8. Conclusiones
 

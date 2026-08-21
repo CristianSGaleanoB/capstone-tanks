@@ -161,7 +161,13 @@ POST /api/benchmark/suite
 Response: { timestamp: "2026-08-20T22:00:00Z", benchmarks: { ranking: {...}, playerLookup: {...}, ... } }
 ```
 
-### 4.2 Desde Postman
+### 4.2 Resultados de Benchmarking en Postman
+
+![Benchmark Suite Results - JSON Response](activity1-benchmark-results.png)
+
+*Captura: Respuesta JSON de POST /api/benchmark/suite mostrando latencias reales con índices aplicados*
+
+### 4.3 Desde Postman
 
 Importar colección y ejecutar:
 1. `POST /api/benchmark/suite` — ejecuta todos los benchmarks

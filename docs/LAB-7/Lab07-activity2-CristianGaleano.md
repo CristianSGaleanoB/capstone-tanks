@@ -211,7 +211,23 @@ public async Task<ActionResult<List<RankingEntry>>> GetRanking(
 }
 ```
 
-## 9. Conclusión
+## 9. Redis Connection en Development
+
+![Redis Client Connected to Localhost:6379](activity2-redis-connection.png)
+
+*Captura: Terminal mostrando conexión exitosa a Redis via StackExchange.Redis*
+
+![Redis CLI: Keys y TTL Configuration](activity2-redis-keys.png)
+
+*Captura: `redis-cli` mostrando claves cacheadas (ranking:global, session:*) con sus TTLs*
+
+## 10. Comparativa de Latencia: PostgreSQL vs Redis
+
+![Latency Comparison Chart](activity2-latency-comparison.png)
+
+*Gráfica: Latencia en ms de queries de ranking (PostgreSQL ~12ms vs Redis ~0.1ms)*
+
+## 11. Conclusión
 
 Redis para caché distribuido reduce latencia de 12ms a 0.1ms en lecturas frecuentes. En Battle Tanks, esto permite:
 
