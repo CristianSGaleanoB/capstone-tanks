@@ -59,6 +59,12 @@ builder.Services.AddHostedService<MqttGameEventArchiveService>();
 builder.Services.AddHostedService<GameLoopBackgroundService>();
 builder.Services.AddHostedService<EmptyRoomCleanupBackgroundService>();
 
+// LB-7: Benchmarking and Caching
+builder.Services.AddScoped<IBenchmarkService, BenchmarkService>();
+builder.Services.AddScoped<IRedisCacheService, RedisCacheService>();
+builder.Services.AddScoped<IRankingCacheService, RankingCacheService>();
+builder.Services.AddScoped<ISessionCacheService, SessionCacheService>();
+
 var app = builder.Build();
 
 app.UseCors();
