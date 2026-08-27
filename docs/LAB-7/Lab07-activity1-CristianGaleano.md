@@ -1,7 +1,7 @@
 # LAB-7 - ACT 1: Optimización de Consultas con PostgreSQL y EF Core
 
 **Cristian Galeano**  
-**20-08-2026**
+**26-08-2026**
 
 ## 1. Estrategia de Índices Implementada
 
@@ -98,10 +98,6 @@ private const int WarmupIterations = 2;      // Ignorar (JIT compilation)
 private const int MeasuredIterations = 5;    // Promediar 5 ejecuciones
 ```
 
-Esto sigue mejor prácticas de benchmarking:
-- **Warmup:** Las primeras ejecuciones tienen JIT overhead, ignorarlas
-- **Measured:** 5 ejecuciones para obtener promedio representativo
-- **Estadísticas:** Min, Max, Average, Total
 
 ## 3. Resultados Esperados y Tradeoffs
 
@@ -125,21 +121,21 @@ Impacto: **Ranking sin tracking es 40-50% más rápido** que con tracking.
 ### 3.3 Estrategia Recomendada
 
 ```csharp
-// ✅ USES: Lectura de ranking (sin cambios esperados)
+//  USAR: Lectura de ranking (sin cambios esperados)
 var top10 = await db.Scores
     .AsNoTracking()
     .OrderByDescending(s => s.Points)
     .Take(10)
     .ToListAsync();
 
-// ❌ EVITA: Indexar columnas de escritura pura
+//  EVITAR: Indexar columnas de escritura pura
 // (insert de eventos, logs) - el costo de mantener el índice es mayor que el beneficio
 
-// ✅ USES: Índices parciales para datos que casi nunca cambian
+//  USAR: Índices parciales para datos que casi nunca cambian
 // (ej: solo salas activas)
 ```
 
-## 4. Cómo Ejecutar Benchmarks
+## 4. Cómo Ejecutar Los Benchmarks
 
 ### 4.1 A Través de API HTTP
 
@@ -163,9 +159,7 @@ Response: { timestamp: "2026-08-20T22:00:00Z", benchmarks: { ranking: {...}, pla
 
 ### 4.2 Resultados de Benchmarking en Postman
 
-![Benchmark Suite Results - JSON Response](activity1-benchmark-results.png)
-
-*Captura: Respuesta JSON de POST /api/benchmark/suite mostrando latencias reales con índices aplicados*
+![alt text](image.png)
 
 ### 4.3 Desde Postman
 
@@ -178,24 +172,8 @@ Importar colección y ejecutar:
 
 En `OnModelCreating`, cada índice se define como:
 
-```csharp
-// B-tree DESC para ranking
-modelBuilder.Entity<Score>()
-    .HasIndex(s => new { s.Points })
-    .IsDescending();
+![alt text](image-1.png)
 
-// Índice parcial (solo activos)
-modelBuilder.Entity<GameSession>()
-    .HasIndex(gs => gs.Id)
-    .HasFilter("status = 'InProgress'");
-
-// Índice único compuesto
-modelBuilder.Entity<RoomPlayer>()
-    .HasIndex(rp => new { rp.GameSessionId, rp.PlayerId })
-    .IsUnique();
-```
-
-Estos se aplican en la migración EF Core (no ejecutada en este lab porque es educativo).
 
 ## 6. Impacto en Battle Tanks
 

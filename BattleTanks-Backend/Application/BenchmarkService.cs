@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using BattleTanks_Backend.Domain;
+using BattleTanks_Backend.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace BattleTanks_Backend.Application;
@@ -107,19 +108,39 @@ public class BenchmarkService : IBenchmarkService
 
     public async Task<BenchmarkResult> BenchmarkBulkInsertAsync(int recordCount)
     {
-        var scores = Enumerable.Range(1, recordCount)
-            .Select((_, i) => new Score
+        // Get existing player IDs to avoid FK constraint violations
+        var existingPlayerIds = await _context.Players
+            .Select(p => p.Id)
+            .Take(10)
+            .ToListAsync();
+
+        if (!existingPlayerIds.Any())
+        {
+            return new BenchmarkResult
             {
-                PlayerId = (i % 10) + 1,
-                Points = Random.Shared.Next(0, 1000),
-                RecordedAt = DateTime.UtcNow
-            })
-            .ToList();
+                OperationName = $"Bulk Insert {recordCount} Score records",
+                Iterations = 0,
+                AverageMs = 0,
+                MinMs = 0,
+                MaxMs = 0,
+                TotalMs = 0,
+                RecordsProcessed = 0
+            };
+        }
 
         var times = new List<long>();
 
         for (int iteration = 0; iteration < MeasuredIterations; iteration++)
         {
+            var scores = Enumerable.Range(1, recordCount)
+                .Select((_, i) => new Score
+                {
+                    PlayerId = existingPlayerIds[i % existingPlayerIds.Count],
+                    Points = Random.Shared.Next(0, 1000),
+                    RecordedAt = DateTime.UtcNow
+                })
+                .ToList();
+
             var sw = Stopwatch.StartNew();
 
             _context.Scores.AddRange(scores);
@@ -148,7 +169,7 @@ public class BenchmarkService : IBenchmarkService
 
 public class BenchmarkResult
 {
-    public string OperationName { get; set; }
+    public required string OperationName { get; set; }
     public int Iterations { get; set; }
     public double AverageMs { get; set; }
     public long MinMs { get; set; }

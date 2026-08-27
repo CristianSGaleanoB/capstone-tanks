@@ -38,7 +38,14 @@ public class RedisCacheService : IRedisCacheService
     public async Task SetAsync<T>(string key, T value, TimeSpan? expiration = null)
     {
         var json = JsonSerializer.Serialize(value);
-        await _db.StringSetAsync(key, json, expiration);
+        if (expiration.HasValue)
+        {
+            await _db.StringSetAsync(key, json, expiration.Value);
+        }
+        else
+        {
+            await _db.StringSetAsync(key, json);
+        }
     }
 
     public async Task DeleteAsync(string key)
