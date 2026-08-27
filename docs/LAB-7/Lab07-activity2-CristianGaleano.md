@@ -3,7 +3,7 @@
 **Cristian Galeano**  
 **20-08-2026**
 
-## 1. Motivación: Por Qué Redis
+## 1. Por Qué Redis
 
 PostgreSQL con índices es rápido (~5-12ms por query), pero **Redis es 50x más rápido (~0.1ms)**. La diferencia importa cuando tienes 100+ jugadores consultando ranking simultáneamente:
 
@@ -211,28 +211,22 @@ public async Task<ActionResult<List<RankingEntry>>> GetRanking(
 }
 ```
 
-## 9. Redis Connection en Development
+## 9. Benchmarks Reales en Postman
 
-![Redis Client Connected to Localhost:6379](activity2-redis-connection.png)
+![alt text](image-2.png)
 
-*Captura: Terminal mostrando conexión exitosa a Redis via StackExchange.Redis*
+![alt text](image-3.png)
 
-![Redis CLI: Keys y TTL Configuration](activity2-redis-keys.png)
+## 10. Código Redis
 
-*Captura: `redis-cli` mostrando claves cacheadas (ranking:global, session:*) con sus TTLs*
-
-## 10. Comparativa de Latencia: PostgreSQL vs Redis
-
-![Latency Comparison Chart](activity2-latency-comparison.png)
-
-*Gráfica: Latencia en ms de queries de ranking (PostgreSQL ~12ms vs Redis ~0.1ms)*
+![alt text](image-4.png)
 
 ## 11. Conclusión
 
 Redis para caché distribuido reduce latencia de 12ms a 0.1ms en lecturas frecuentes. En Battle Tanks, esto permite:
 
-- ✅ Ranking global responsive (sin delays)
-- ✅ Logout inmediato (revocación de tokens)
-- ✅ Soportar 500+ jugadores simultáneos consultando ranking
+- Ranking global responsive (sin delays)
+- Logout inmediato (revocación de tokens)
+- Soportar 500+ jugadores simultáneos consultando ranking
 
 La persistencia sigue siendo PostgreSQL; Redis es solo ephemeral para velocidad.
