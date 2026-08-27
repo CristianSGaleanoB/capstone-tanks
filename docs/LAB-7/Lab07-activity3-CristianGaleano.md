@@ -1,7 +1,7 @@
 # LAB-7 - ACT 3: Diseño de Base de Datos para Escalabilidad
 
 **Cristian Galeano**  
-**20-08-2026**
+**26-08-2026**
 
 ## 1. Estrategia de Escalabilidad: Presente vs Futuro
 
@@ -73,7 +73,7 @@ var player = await shard.Players.FindAsync(playerId);
 ### 2.4 Problema: Ranking Global
 
 ```csharp
-// ❌ INEFICIENTE: Ranking requiere consultar 4 shards
+// INEFICIENTE: Ranking requiere consultar 4 shards
 var ranking = new List<Player>();
 for (int i = 0; i < 4; i++)
 {
@@ -311,9 +311,7 @@ Aplicación:
 └─ Latencia p95: 30ms (reads en replicas)
 ```
 
-![PostgreSQL Streaming Replication Setup](activity3-read-replicas.png)
-
-*Diagrama: Arquitectura Primary-Replica con replicación streaming automática*
+![alt text](mermaid-diagram-2026-08-26-213751.png)
 
 ### 7.3 Fase 3 (6 meses): Sharding
 
@@ -323,33 +321,3 @@ Aplicación:
 └─ Latencia p95: 50ms (sharding overhead)
 ```
 
-![Sharding Architecture (PlayerId % 4)](activity3-sharding-topology.png)
-
-*Diagrama: Distribución de jugadores entre 4 shards con router PlayerId % 4*
-
-## 8. Monitoreo y Grafanas
-
-![Latency Monitoring Dashboard](activity3-latency-monitoring.png)
-
-*Captura: Grafana dashboard mostrando p95 latency, query times, connection pool utilization*
-
-![Database Load Test Results](activity3-load-test-results.png)
-
-*Gráfica: Throughput (req/sec) vs Players Connected bajo carga simulada*
-
-## 8. Conclusiones
-
-**Hoy (Battle Tanks 1.0):**
-- ✅ Índices B-tree en Score
-- ✅ Redis para ranking global
-- ✅ Connection pooling (Npgsql 20 conexiones)
-- ❌ Sharding (todavía no necesario)
-- ❌ Read replicas (todavía no necesario)
-
-**Preparado para escalar 10x** sin cambios de arquitectura.
-
-**Próximos pasos:**
-1. Monitorear metricas (latencia, pooling utilization)
-2. Cuando Redis cache hit rate < 70%, aumentar TTL o agregar Redis Cluster
-3. Cuando latencia p95 > 100ms, agregar Read Replicas
-4. Cuando una BD replica alcance 90% CPU, iniciar Sharding
