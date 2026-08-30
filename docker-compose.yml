@@ -48,20 +48,17 @@ services:
       - battle_net
 
   influxdb:
-    image: influxdb:2.7
+    image: influxdb:1.8
     container_name: capstone-tanks-influxdb
     environment:
-      DOCKER_INFLUXDB_INIT_MODE: setup
-      DOCKER_INFLUXDB_INIT_USERNAME: admin
-      DOCKER_INFLUXDB_INIT_PASSWORD: admin123456
-      DOCKER_INFLUXDB_INIT_ORG: battletanks
-      DOCKER_INFLUXDB_INIT_BUCKET: metrics
-      DOCKER_INFLUXDB_INIT_RETENTION: 30d
-      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: myAdminToken
+      INFLUXDB_DB: k6
+      INFLUXDB_ADMIN_USER: admin
+      INFLUXDB_ADMIN_PASSWORD: admin123456
+      INFLUXDB_HTTP_AUTH_ENABLED: "true"
     ports:
       - "8086:8086"
     volumes:
-      - influxdb-storage:/var/lib/influxdb2
+      - influxdb-storage:/var/lib/influxdb
     networks:
       - battle_net
 
