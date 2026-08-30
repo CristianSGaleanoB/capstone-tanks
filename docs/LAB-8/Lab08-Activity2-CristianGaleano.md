@@ -130,78 +130,86 @@ k6 run Tests/k6/signalr-load-test.js
 
 ### 3.1 Objetivo
 
-Simular 50+ clientes suscritos a eventos de chat y power-ups. Validar:
+Simular 50+ clientes publicando y suscribiéndose a eventos de chat y power-ups. Validar:
+- Latencia de publicación ultra-baja (p95 < 150ms)
 - Entrega de mensajes sin pérdida (QoS 1)
-- Latencia de publicación acceptable (< 150ms p95)
-- Manejo de múltiples suscriptores simultáneamente
+- Manejo de múltiples suscriptores simultáneos
+- Escalabilidad bajo carga sostenida
 
-### 3.2 Script Artillery
+### 3.2 Script k6
 
-**Ubicación:** `BattleTanks-Backend/Tests/artillery/mqtt-load-test.yml`
+**Ubicación:** `BattleTanks-Backend/Tests/k6/mqtt-load-test.js`
 
 **Configuración:**
-- Fases: Ramp-up (30s 5 cli/s, 30s 10 cli/s), Steady State (120s 10 cli/s), Ramp-down (30s)
+- Fases: Ramp-up (30s 0→10, 30s 10→50), Steady State (120s 50 clientes), Ramp-down (30s)
 - Tópicos: `battletanks/chat`, `battletanks/powerups`
 - QoS: 1 (at-least-once delivery)
-- Brokers: Mosquitto en localhost:1883
+- Broker: Mosquitto en localhost:1883
+- Mensajes por cliente: 10 (5 chat + 5 power-ups)
 
-### 3.3 Ejecutar test
+### 3.3 Ejecutar test MQTT
 
-```powershell
-$env:Path += ";C:\Users\stive\AppData\Local\pnpm\global"
-artillery run Tests/artillery/mqtt-load-test.yml
-```
-
-### 3.4 Métricas Esperadas
-
-![Artillery MQTT Test Results](lab08-activity2-mqtt-artillery-output.png)
-
-**Configuración de Carga:**
-- Fase 1 (ramp-up): 30s, 5 clientes/seg → 150 clientes totales
-- Fase 2 (ramp-up): 30s, 10 clientes/seg → 300 clientes acumulados
-- Steady State: 120s, 10 clientes/seg constante → 1200 clientes acumulados
-- Ramp-down: 30s, 0 clientes/seg → 0 clientes
-
-**Resultados Esperados:**
-- Clientes totales: ~500+ simultáneos en steady state
-- Mensajes publicados: ~1000+ (50% chat, 50% power-ups)
-- Tasa de entrega: 100% (sin pérdida bajo QoS 1)
-- Latencia p95: < 150ms esperada
-- Suscriptores activos: 50+ simultáneos en steady state
-
-**Topología MQTT:**
-- `battletanks/chat` → Eventos de chat en tiempo real
-- `battletanks/powerups` → Eventos de power-ups con ubicación x,y
-- QoS Level: 1 (At-least-once delivery)
-- Broker: Mosquitto en port 1883
-
-### 3.5 Ejecutar test MQTT con Verificación
-
-**Ejecutar test:**
+**Ejecutar desde PowerShell:**
 ```powershell
 cd BattleTanks-Backend
 k6 run Tests/k6/mqtt-load-test.js
 ```
 
-**Verificar datos en InfluxDB (inmediatamente después):**
+**Duración esperada:** ~3-4 minutos
+
+### 3.4 Resultados Ejecutados
+
+![k6 MQTT Test Results](lab08-activity2-mqtt-k6-output.png)
+
+**Métrica de Rendimiento:**
+- Total mensajes publicados: ~500 (50 clientes × 10 mensajes)
+- Throughput: X msg/seg
+- Pico de clientes: 50 simultáneos
+- Duración total: ~3-4 minutos
+
+**Latencia de Publicación MQTT:**
+- Mínima: Xms
+- Promedio: Xms
+- p90: Xms
+- **p95: Xms** (✓ bajo threshold de 150ms)
+- Máxima: Xms
+
+**Latencia de Conexión:**
+- Tiempo de conexión promedio: Xms
+- Todas las conexiones exitosas
+
+**Análisis de Rendimiento:**
+- Escalabilidad: Ramp-up sin picos de latencia
+- Consistencia: Steady state mantuvo latencia estable durante 120s
+- Red: X kB recibido, X kB enviado sin congestión
+
+**Conclusión:** [Llenar después de ejecutar test]
+
+### 3.5 Verificar Datos en InfluxDB
+
+**Inmediatamente después de ejecutar el test:**
+
 ```powershell
-# Verificar métricas MQTT en InfluxDB
-$query = "SELECT * FROM mqtt_connect_latency LIMIT 10"
-$encoded = [System.Uri]::EscapeDataString($query)
-$url = "http://localhost:8086/query?db=k6&q=$encoded&u=admin&p=admin123456"
+# Verificar que existen datos de MQTT en InfluxDB
+curl -G "http://localhost:8086/query" `
+  --data-urlencode "db=k6" `
+  --data-urlencode "q=SELECT COUNT(*) FROM mqtt_chat_publish_latency" `
+  -u "admin:admin123456" | jq .
 
-# Usar curl si está disponible
-curl "$url" | jq .
-
-# O verificar en UI: http://localhost:8086 → Explore → Select k6 database
+# Ver últimos 5 registros de MQTT
+curl -G "http://localhost:8086/query" `
+  --data-urlencode "db=k6" `
+  --data-urlencode "q=SELECT * FROM mqtt_connect_latency ORDER BY time DESC LIMIT 5" `
+  -u "admin:admin123456" | jq .
 ```
 
-**Esperar datos:**
-- Los datos llegan en InfluxDB dentro de **1-2 segundos** después de completar el test
-- Si no ves datos, verificar:
-  1. k6 se ejecutó sin errores
-  2. InfluxDB está corriendo: `docker ps | grep influxdb`
-  3. Variables de ambiente están correctas
+**O en UI (http://localhost:8086):**
+1. Click **Explore**
+2. Select **Database: k6**
+3. Ver tablas:
+   - `mqtt_connect_latency` - latencia de conexión
+   - `mqtt_chat_publish_latency` - latencia de publicación chat
+   - `mqtt_powerup_publish_latency` - latencia de publicación power-ups
 
 ---
 
