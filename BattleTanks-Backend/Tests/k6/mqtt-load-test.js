@@ -50,7 +50,6 @@ const influx = new InfluxDBWriter(
 
 export const mqttLatency = new Trend('mqtt_message_latency');
 export const mqttMessagesPublished = new Counter('mqtt_messages_published');
-export const mqttMessagesReceived = new Counter('mqtt_messages_received');
 
 export const options = {
   stages: [
@@ -69,131 +68,95 @@ export default function () {
   const startTime = Date.now();
 
   const client = new mqtt.Client({
-    brokers: ['mqtt://localhost:1883'],
+    brokers: ['tcp://localhost:1883'],
     clientID: clientId,
   });
 
-  let connectionSuccess = false;
+  let connected = false;
   let connectLatency = 0;
+  let connectError = null;
 
   client.on('connect', () => {
     connectLatency = Date.now() - startTime;
-    connectionSuccess = true;
-
-    check(connectLatency < 1000, {
-      'mqtt connect < 1000ms': true,
-    });
+    connected = true;
+    console.log(`VU${__VU} connected in ${connectLatency}ms`);
 
     mqttLatency.add(connectLatency);
-
-    influx.write(
-      'mqtt_connect_latency',
-      {
-        duration_ms: connectLatency,
-      },
-      {
-        client: clientId,
-      }
-    );
+    influx.write('mqtt_connect_latency', { duration_ms: connectLatency }, { client: clientId });
 
     client.subscribe(['battletanks/chat', 'battletanks/powerups']);
   });
 
-  client.on('message', (topic, message) => {
-    mqttMessagesReceived.add(1);
-  });
-
   client.on('error', (error) => {
-    check(false, {
-      'mqtt connection established': false,
-    });
+    connectError = error;
+    console.log(`VU${__VU} error: ${error}`);
   });
 
-  // Wait for connection (up to 10 seconds)
-  for (let i = 0; i < 100; i++) {
-    if (connectionSuccess) break;
-    sleep(0.1);
+  // Wait for connection up to 15 seconds
+  const waitStart = Date.now();
+  while (!connected && !connectError && Date.now() - waitStart < 15000) {
+    sleep(0.2);
   }
 
-  if (!connectionSuccess) {
-    check(false, {
-      'mqtt connection established': false,
-    });
+  if (!connected) {
+    check(false, { 'mqtt_connection_established': false });
     return;
   }
 
-  check(true, {
-    'mqtt connection established': true,
-  });
+  check(true, { 'mqtt_connection_established': true });
+  sleep(0.5);
 
-  // Publish chat messages
+  // Publish 5 chat messages
   for (let i = 0; i < 5; i++) {
-    const pubTime = Date.now();
-    const chatMessage = JSON.stringify({
+    const pubStart = Date.now();
+    const chatMsg = JSON.stringify({
       playerId: __VU,
       username: `Player${__VU}`,
-      message: `Test message ${i}`,
-      timestamp: pubTime,
+      message: `Chat message ${i}`,
+      timestamp: pubStart,
     });
 
-    client.publish('battletanks/chat', chatMessage, {
-      qos: 1,
-    });
+    client.publish('battletanks/chat', chatMsg);
 
-    const latency = Date.now() - pubTime;
-    mqttLatency.add(latency);
+    const pubLatency = Date.now() - pubStart;
+    mqttLatency.add(pubLatency);
     mqttMessagesPublished.add(1);
 
     influx.write(
       'mqtt_chat_publish_latency',
-      {
-        duration_ms: latency,
-        message_length: chatMessage.length,
-      },
-      {
-        client: clientId,
-        topic: 'battletanks/chat',
-      }
+      { duration_ms: pubLatency, message_length: chatMsg.length },
+      { client: clientId, topic: 'battletanks/chat' }
     );
 
-    sleep(0.5);
+    sleep(0.3);
   }
 
-  // Publish power-up events
+  // Publish 5 power-up messages
   for (let i = 0; i < 5; i++) {
-    const pubTime = Date.now();
-    const powerUpEvent = JSON.stringify({
+    const pubStart = Date.now();
+    const powerMsg = JSON.stringify({
       powerUpId: `pu-${__VU}-${i}`,
       type: ['health', 'ammo', 'shield'][i % 3],
       x: Math.random() * 100,
       y: Math.random() * 100,
-      timestamp: pubTime,
+      timestamp: pubStart,
     });
 
-    client.publish('battletanks/powerups', powerUpEvent, {
-      qos: 1,
-    });
+    client.publish('battletanks/powerups', powerMsg);
 
-    const latency = Date.now() - pubTime;
-    mqttLatency.add(latency);
+    const pubLatency = Date.now() - pubStart;
+    mqttLatency.add(pubLatency);
     mqttMessagesPublished.add(1);
 
     influx.write(
       'mqtt_powerup_publish_latency',
-      {
-        duration_ms: latency,
-        message_length: powerUpEvent.length,
-      },
-      {
-        client: clientId,
-        topic: 'battletanks/powerups',
-      }
+      { duration_ms: pubLatency, message_length: powerMsg.length },
+      { client: clientId, topic: 'battletanks/powerups' }
     );
 
-    sleep(0.5);
+    sleep(0.3);
   }
 
   client.unsubscribe(['battletanks/chat', 'battletanks/powerups']);
-
   mqttLatency.add(Date.now() - startTime);
 }

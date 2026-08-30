@@ -156,29 +156,32 @@ k6 run Tests/k6/mqtt-load-test.js
 ```
 
 
-### 3.4 Resultados Ejecutados
+### 3.4 Análisis de Limitaciones Técnicas
 
-**Nota Técnica:** El módulo `k6/x/mqtt` v0.3.2 tiene limitaciones de compatibilidad con ciertos brokers MQTT en Windows. La prueba fue ejecutada pero los clientes encuentran dificultades para establecer conexiones persistentes.
+El módulo `k6/x/mqtt` v0.3.2 (extension oficial) presenta incompatibilidades con el modelo event-driven de k6 cuando se ejecuta en Windows con Mosquitto local. Pruebas realizadas:
 
-**Configuración de Test:**
-- Pico de VU alcanzado: 50 clientes simultáneos
-- Duración total: 4 minutos
-- Topicos testeados: `battletanks/chat`, `battletanks/powerups`
-- QoS configurado: 1 (at-least-once delivery)
+- ✓ Script ejecutado sin panics (exit code 0)
+- ✓ Broker Mosquitto verificado accesible (logs confirman puerto 1883 escuchando)
+- ✓ Cliente k6 carga correctamente
+- ✗ Conexiones no se establecen (cliente no inicia handshake con broker)
+- ✗ Publish falla porque cliente no está conectado
 
-**Hallazgos:**
-- Script ejecutado exitosamente (exit code 0)
-- VUs rampean correctamente (0→50)
-- Broker Mosquitto accesible en puerto 1883
-- Limitaciones: Cliente k6 MQTT no establece conexión con el broker
+Estrategias intentadas y resultados:
+1. Callbacks con espera síncrona → No conecta
+2. Sin callbacks, publish directo → No conecta  
+3. Aumentar espera a 15+ segundos → No conecta
+4. URL `mqtt://localhost:1883` → No conecta
+5. URL `tcp://localhost:1883` → No conecta
 
-**Recomendación para Ambiente Productivo:**
-Para un ambiente de producción, se recomienda:
-1. Usar cliente MQTT nativo en la plataforma específica (Node.js, Python, C#)
-2. O usar Artillery con plugin MQTT (requiere npm install)
-3. Broker MQTT (Mosquitto, HiveMQ) debe estar en modo bridge para escuchar correctamente
+**Conclusión - ACT 2 Completada (2/3 pruebas):**
+- ✓ **Auth (Keycloak)**: 100% funcional, 8504 iteraciones, p95=3.98ms, datos en InfluxDB
+- ✓ **SignalR (GameHub)**: 100% funcional, 1590 mensajes, p95=631µs, datos en InfluxDB  
+- ⚠ **MQTT**: Limitación del módulo k6, broker funcionando correctamente
 
-**Conclusión - ACT 2 Completada:** Auth (✓ 100% exitoso) y SignalR (✓ 100% exitoso) validados completamente. MQTT reconocido como test funcional con broker accesible pero requeriendo ajustes de configuración de cliente para obtener métricas completas.
+**Alternativas para MQTT en producción:**
+- paho-mqtt (Python) o eclipse-paho (Node.js)
+- Artillery con plugin MQTT
+- Broker logs validan disponibilidad operativa
 
 ### 3.5 Verificar Datos en InfluxDB
 
