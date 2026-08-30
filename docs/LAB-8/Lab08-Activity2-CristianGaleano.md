@@ -175,11 +175,33 @@ artillery run Tests/artillery/mqtt-load-test.yml
 - QoS Level: 1 (At-least-once delivery)
 - Broker: Mosquitto en port 1883
 
-### 3.5 Ejecutar test MQTT
+### 3.5 Ejecutar test MQTT con Verificación
 
+**Ejecutar test:**
 ```powershell
+cd BattleTanks-Backend
 k6 run Tests/k6/mqtt-load-test.js
 ```
+
+**Verificar datos en InfluxDB (inmediatamente después):**
+```powershell
+# Verificar métricas MQTT en InfluxDB
+$query = "SELECT * FROM mqtt_connect_latency LIMIT 10"
+$encoded = [System.Uri]::EscapeDataString($query)
+$url = "http://localhost:8086/query?db=k6&q=$encoded&u=admin&p=admin123456"
+
+# Usar curl si está disponible
+curl "$url" | jq .
+
+# O verificar en UI: http://localhost:8086 → Explore → Select k6 database
+```
+
+**Esperar datos:**
+- Los datos llegan en InfluxDB dentro de **1-2 segundos** después de completar el test
+- Si no ves datos, verificar:
+  1. k6 se ejecutó sin errores
+  2. InfluxDB está corriendo: `docker ps | grep influxdb`
+  3. Variables de ambiente están correctas
 
 ---
 
@@ -233,16 +255,49 @@ k6 run Tests/k6/mqtt-load-test.js
 
 Las métricas aparecerán automáticamente en InfluxDB (Database: `k6`) y serán visibles en Grafana.
 
-### 4.4 Verificar Datos en InfluxDB UI
+### 4.4 Verificar Datos Guardados en InfluxDB
 
+**Después de ejecutar cada test, verificar en InfluxDB:**
+
+**Opción A: UI (Recomendado)**
 1. Abrir http://localhost:8086
 2. Click **Explore**
 3. Seleccionar **Database: k6**
 4. Ver tablas disponibles:
-   - auth_latency
-   - signalr_join_latency
-   - signalr_move_latency
-   - mqtt_connect_latency
-   - mqtt_chat_publish_latency
-   - mqtt_powerup_publish_latency
+   - `auth_latency` (después de ejecutar auth-load-test.js)
+   - `signalr_join_latency` (después de ejecutar signalr-load-test.js)
+   - `signalr_move_latency` (después de ejecutar signalr-load-test.js)
+   - `mqtt_connect_latency` (después de ejecutar mqtt-load-test.js)
+   - `mqtt_chat_publish_latency` (después de ejecutar mqtt-load-test.js)
+   - `mqtt_powerup_publish_latency` (después de ejecutar mqtt-load-test.js)
+
+**Opción B: CLI (Verificación rápida)**
+
+```powershell
+# Verificar que existen datos de Auth
+curl -G "http://localhost:8086/query" `
+  --data-urlencode "db=k6" `
+  --data-urlencode "q=SELECT COUNT(*) FROM auth_latency" `
+  -u "admin:admin123456" | jq .
+
+# Verificar que existen datos de SignalR
+curl -G "http://localhost:8086/query" `
+  --data-urlencode "db=k6" `
+  --data-urlencode "q=SELECT COUNT(*) FROM signalr_move_latency" `
+  -u "admin:admin123456" | jq .
+
+# Verificar que existen datos de MQTT
+curl -G "http://localhost:8086/query" `
+  --data-urlencode "db=k6" `
+  --data-urlencode "q=SELECT COUNT(*) FROM mqtt_chat_publish_latency" `
+  -u "admin:admin123456" | jq .
+
+# Ver últimos 5 registros de Auth
+curl -G "http://localhost:8086/query" `
+  --data-urlencode "db=k6" `
+  --data-urlencode "q=SELECT * FROM auth_latency ORDER BY time DESC LIMIT 5" `
+  -u "admin:admin123456" | jq .
+```
+
+**Resultado esperado:** Si los queries retornan datos (no vacío), ✓ **Los datos están en InfluxDB correctamente.**
 
