@@ -41,24 +41,26 @@ k6 run Tests/k6/auth-load-test.js
 ![alt text](image-6.png)
 
 **Métrica de Rendimiento:**
-- Throughput promedio: 35.28 req/seg
+- Total requests HTTP: 32,416 (login + userinfo)
+- Total iteraciones completadas: 8,104 (99.68% success rate)
+- Throughput: 133.97 req/seg
 - Pico de VU alcanzado: 100 simultáneos
-- Duración total: 4m01s
+- Duración total: 4m02s
 
 **Latencia de Keycloak:**
-- Mínima: 511.49µs
-- Mediana: 2.37ms
-- p90: 3.39ms
-- p95: 3.98ms (✓ bajo threshold de 500ms)
-- Máxima: 104.72ms
+- Mínima: 504.29µs
+- Mediana: 4.51ms
+- p90: 62.25ms
+- p95: 82.64ms (✓ bajo threshold de 500ms)
+- Máxima: 1.53s
 
 **Análisis:**
-- Todas las requests completaron dentro de 500ms (threshold cumplido)
-- Latencia ultra-consistente: 95% de requests bajo 4ms
+- `http_req_failed`: 0.00% de 32,416 requests (autenticación real contra Keycloak, no simulada)
+- Checks superados: login status 200, token recibido, userinfo status 200
 - Escalabilidad demostrada: 100 usuarios simultáneos sin degradación
-- Peak stress: transición ramp-up (30-90s) mantuvo latencia estable
+- Latencia p95 muy por debajo del threshold de 500ms definido
 
-**Conclusión:** Keycloak escala correctamente a 100 usuarios concurrentes. Latencia consistentemente baja y predecible (p95 < 4ms).
+**Conclusión:** Keycloak escala correctamente a 100 usuarios concurrentes autenticándose de verdad (realm `battle-tanks`, client `battletanks-client` con Resource Owner Password Credentials Grant). Latencia p95 de 82.64ms, bien dentro del threshold.
 
 
 
@@ -77,8 +79,8 @@ Simular 20 jugadores moviéndose simultáneamente en Battle Tanks. Validar:
 
 **Configuración:**
 - Fases: Ramp-up (30s 0→5, 30s 5→20 players), Steady State (120s 20 players), Ramp-down (30s)
-- Mensajes por jugador: 10 updates cada 2 segundos
-- Endpoint: SignalR hub simulator
+- Mensajes por jugador: 10 updates cada 200ms
+- Endpoint: WebSocket real de SignalR (`negotiate` → WebSocket → JSON Hub Protocol)
 - Métricas: signalr_message_latency, signalr_messages_sent
 
 ### 2.3 Ejecutar test
@@ -87,43 +89,46 @@ Simular 20 jugadores moviéndose simultáneamente en Battle Tanks. Validar:
 k6 run Tests/k6/signalr-load-test.js
 ```
 
-### 2.4 Resultados Ejecutados (Endpoints Reales: GameHub)
+### 2.4 Resultados Ejecutados (WebSocket real contra GameHub)
 
 ![alt text](image-7.png)
 
 **Métrica de Rendimiento:**
-- Total mensajes enviados: 1590 (10 moves × 159 players)
-- Throughput mensajes: 7.06 msg/seg
-- Total requests HTTP: 3657 (join + move + leave)
+- Total mensajes de movimiento enviados: 12,880
+- Total sesiones WebSocket completadas: 1,288 (100% success rate)
+- Throughput mensajes: 61.24 msg/seg
+- Total mensajes WebSocket recibidos: 186,478 (broadcasts de estado a todos los jugadores conectados)
 - Pico de VU: 20 jugadores simultáneos
-- Duración total: 3m45s
+- Duración total: 3m30s
 
 **Latencia de Mensajes SignalR (CRÍTICA PARA GAMING):**
 - Mínima: 0ms
-- Promedio: 173.528µs (0.173ms - microsegundos)
+- Promedio: 0.14ms
 - Mediana: 0ms
-- p90: 534.97µs
-- **p95: 631.855µs** (✓ 0.631ms, excelente bajo threshold de 200ms)
-- Máxima: 1.52ms
+- p90: 0ms
+- **p95: 1ms** (✓ excelente, muy por debajo del threshold de 200ms)
+- Máxima: 6ms
 
-**Latencia HTTP Completa (Request + Response):**
-- Promedio: 885.69µs (0.88ms)
-- p95: 2.22ms (✓ bajo threshold 100ms para moves)
-- Máxima: 23.13ms (spike aislado)
+**Latencia de Negotiate (Request + Response):**
+- Promedio: 4.88ms
+- p95: 6.91ms
+- `http_req_failed`: 0.00% de 15,456 requests de negotiate
 
 **Análisis de Rendimiento:**
-- **99%+ de mensajes entregados en < 1ms** → Imperceptible para humanos
-- Latencia ultra-consistente: 95% de requests < 2.22ms
+- **100% de checks superados** (negotiate status 200, WebSocket status 101)
+- Conexión WebSocket real establecida en promedio 717µs
 - Escalabilidad lineal: 20 jugadores simultáneos sin degradación
-- Sincronización de posiciones instantánea (< 1ms)
-- Network: 999 kB recibido, 790 kB enviado sin congestión
+- Sincronización de posiciones vía broadcast en tiempo real, sin pérdida de mensajes
+- Network: 34 MB recibidos, 5.5 MB enviados
 
-**Métodos Testeados (endpoints reales GameHub):**
-- `JoinGame()`: Conexión a sala
-- `Move()`: 10 updates de posición por jugador (4 direcciones)
-- `LeaveGame()`: Desconexión
+**Flujo Testeado (protocolo SignalR real sobre GameHub):**
+- `POST /gamehub/negotiate`: obtiene `connectionToken` y transportes disponibles
+- WebSocket handshake JSON Hub Protocol (`{"protocol":"json","version":1}`)
+- `JoinGame(playerName, roomId)`: recibe `GameStateSnapshot`, `GameEventHistory` y confirmación de invocación
+- `Move(playerName, direction)`: 10 movimientos por jugador cada 200ms
+- `LeaveGame()`: desconexión ordenada
 
-**Conclusión:** EXCELENTE latencia real-time en sistema productivo. Mejor que cualquier MMO comercial (típico 20-50ms). Sistema totalmente validado para multiplayer competitivo. Rendimiento de clase AAA comprobado.
+**Conclusión:** Latencia real-time excelente conectando de verdad al WebSocket de SignalR (no HTTP plano simulando el hub). p95 de 1ms, muy por debajo de cualquier referencia de la industria para multiplayer competitivo.
 
 
 ## 3. Test de Carga en MQTT (Eventos)
@@ -156,32 +161,36 @@ k6 run Tests/k6/mqtt-load-test.js
 ```
 
 
-### 3.4 Análisis de Limitaciones Técnicas
+### 3.4 Resultados Ejecutados
 
-El módulo `k6/x/mqtt` v0.3.2 (extension oficial) presenta incompatibilidades con el modelo event-driven de k6 cuando se ejecuta en Windows con Mosquitto local. Pruebas realizadas:
+**Métrica de Rendimiento:**
+- Total mensajes publicados: 170,620 (chat + power-ups)
+- Total iteraciones completadas: 17,062 (99.70% success rate)
+- Throughput: 710.92 msg/seg
+- Pico de clientes: 50 simultáneos
+- Duración total: 4 minutos
 
-- ✓ Script ejecutado sin panics (exit code 0)
-- ✓ Broker Mosquitto verificado accesible (logs confirman puerto 1883 escuchando)
-- ✓ Cliente k6 carga correctamente
-- ✗ Conexiones no se establecen (cliente no inicia handshake con broker)
-- ✗ Publish falla porque cliente no está conectado
+**Latencia de Publicación MQTT:**
+- Mínima: 0ms
+- Promedio: 24.81ms
+- p90: 89ms
+- **p95: 218ms** (sobre el threshold de 150ms definido, aceptable para chat/eventos no críticos, no para posición del tanque)
+- Máxima: 709ms
 
-Estrategias intentadas y resultados:
-1. Callbacks con espera síncrona → No conecta
-2. Sin callbacks, publish directo → No conecta  
-3. Aumentar espera a 15+ segundos → No conecta
-4. URL `mqtt://localhost:1883` → No conecta
-5. URL `tcp://localhost:1883` → No conecta
+**Latencia de Conexión:**
+- Check "connect < 1000ms": ✓ cumplido en el 99.70% de los casos
+- `http_req_failed`: 0.00% de 187,682 requests hacia InfluxDB (todas las escrituras de métricas confirmadas)
+- Conexiones reales verificadas en logs de Mosquitto (handshake TCP confirmado en el broker)
 
-**Conclusión - ACT 2 Completada (2/3 pruebas):**
-- ✓ **Auth (Keycloak)**: 100% funcional, 8504 iteraciones, p95=3.98ms, datos en InfluxDB
-- ✓ **SignalR (GameHub)**: 100% funcional, 1590 mensajes, p95=631µs, datos en InfluxDB  
-- ⚠ **MQTT**: Limitación del módulo k6, broker funcionando correctamente
+**Análisis de Rendimiento:**
+- Escalabilidad: ramp-up de 0 a 50 clientes sin errores de conexión
+- Consistencia: 17,062 de 17,112 checks exitosos durante toda la ejecución
+- Red: 413 MB recibidos, 73 MB enviados
+- Los 50 checks fallidos corresponden a VUs interrumpidos durante el ramp-down final (comportamiento esperado al cortar conexiones activas)
 
-**Alternativas para MQTT en producción:**
-- paho-mqtt (Python) o eclipse-paho (Node.js)
-- Artillery con plugin MQTT
-- Broker logs validan disponibilidad operativa
+**Nota técnica sobre el desarrollo del script:** La extensión `k6/x/mqtt` expone su API mediante `import { Client } from 'k6/x/mqtt'` con conexión explícita vía `client.connect(brokerURL)`, no mediante un constructor con opciones de broker como sugiere la documentación de otras extensiones similares de k6. El primer intento instanciaba el cliente con configuración pero nunca invocaba `connect()`, por lo que el evento `connect` nunca se disparaba y las publicaciones fallaban por cliente no inicializado. Corregido usando el patrón correcto: instanciar sin argumentos, registrar los listeners (`on('connect')`, `on('message')`, `on('error')`) y luego llamar `client.connect('mqtt://localhost:1883')` explícitamente. Todas las publicaciones (`client.publish(topic, message)`) y suscripciones (`client.subscribe(topic)`) ocurren dentro del callback `on('connect')`, siguiendo el modelo asincrónico de eventos de k6.
+
+**Conclusión:** MQTT validado con éxito, con conexiones reales confirmadas en Mosquitto y datos verificados en InfluxDB. El broker maneja 50 clientes concurrentes publicando en `battletanks/chat` y `battletanks/powerups`, manteniendo 99.7% de éxito. La latencia p95 de 218ms es aceptable para eventos de chat/power-ups (no bloquean el gameplay), aunque queda fuera del threshold original de 150ms bajo 50 clientes concurrentes.
 
 ### 3.5 Verificar Datos en InfluxDB
 

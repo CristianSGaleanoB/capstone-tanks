@@ -78,13 +78,14 @@ export default function () {
 
   group('Keycloak Authentication Flow', () => {
     const loginRes = http.post(
-      'http://localhost:8080/realms/master/protocol/openid-connect/token',
+      'http://localhost:8080/realms/battle-tanks/protocol/openid-connect/token',
       {
         client_id: 'battletanks-client',
         client_secret: 'your-client-secret',
         username: user.username,
         password: user.password,
         grant_type: 'password',
+        scope: 'openid',
       },
       {
         headers: {
@@ -104,6 +105,12 @@ export default function () {
     }
     authLatency.add(loginRes.timings.duration);
 
+    influx.write(
+      'auth_latency',
+      { duration_ms: loginRes.timings.duration, status_code: loginRes.status },
+      { scenario: 'login', test: 'auth-load-test' }
+    );
+
     sleep(1);
 
     if (loginRes.status === 200) {
@@ -111,7 +118,7 @@ export default function () {
       const accessToken = tokenBody.access_token;
 
       const userInfoRes = http.get(
-        'http://localhost:8080/realms/master/protocol/openid-connect/userinfo',
+        'http://localhost:8080/realms/battle-tanks/protocol/openid-connect/userinfo',
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,
@@ -125,6 +132,12 @@ export default function () {
       });
 
       authLatency.add(userInfoRes.timings.duration);
+
+      influx.write(
+        'auth_latency',
+        { duration_ms: userInfoRes.timings.duration, status_code: userInfoRes.status },
+        { scenario: 'userinfo', test: 'auth-load-test' }
+      );
     }
 
     sleep(1);

@@ -1,5 +1,6 @@
 import http from 'k6/http';
-import { check, sleep, group } from 'k6';
+import ws from 'k6/ws';
+import { check, sleep } from 'k6';
 import { Trend, Counter } from 'k6/metrics';
 
 class InfluxDBWriter {
@@ -62,108 +63,128 @@ export const options = {
   },
 };
 
+const RECORD_SEPARATOR = String.fromCharCode(0x1e);
+
+function frame(obj) {
+  return JSON.stringify(obj) + RECORD_SEPARATOR;
+}
+
 export default function () {
   const playerId = __VU;
   const playerName = `Player${playerId}`;
   const roomId = 1;
 
-  group('SignalR Game Join', () => {
-    const joinRes = http.post(
-      `http://localhost:5157/gamehub`,
-      JSON.stringify({
-        method: 'JoinGame',
-        arguments: [playerName, roomId],
-      }),
-      {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      }
-    );
+  const negotiateRes = http.post(`http://localhost:5157/gamehub/negotiate?negotiateVersion=1`);
 
-    check(joinRes, {
-      'join status 200': (r) => r.status === 200,
-      'join response time < 500ms': (r) => r.timings.duration < 500,
-    });
-
-    signalrLatency.add(joinRes.timings.duration);
-
-    influx.write(
-      'signalr_join_latency',
-      {
-        duration_ms: joinRes.timings.duration,
-        status_code: joinRes.status,
-      },
-      {
-        player: playerName,
-        room: roomId.toString(),
-      }
-    );
+  const negotiateOk = check(negotiateRes, {
+    'negotiate status 200': (r) => r.status === 200,
   });
 
-  sleep(1);
+  if (!negotiateOk) {
+    return;
+  }
 
-  group('SignalR Player Moves', () => {
-    const directions = ['up', 'down', 'left', 'right'];
+  const negotiateBody = JSON.parse(negotiateRes.body);
+  const connectionToken = negotiateBody.connectionToken || negotiateBody.connectionId;
 
-    for (let i = 0; i < 10; i++) {
-      const direction = directions[i % directions.length];
+  const wsUrl = `ws://localhost:5157/gamehub?id=${connectionToken}`;
 
-      const moveRes = http.post(
-        `http://localhost:5157/gamehub`,
-        JSON.stringify({
-          method: 'Move',
-          arguments: [playerName, direction],
-        }),
-        {
-          headers: {
-            'Content-Type': 'application/json',
-          },
+  const res = ws.connect(wsUrl, {}, function (socket) {
+    let handshakeDone = false;
+    let joinLatencyStart = 0;
+
+    socket.on('open', () => {
+      socket.send(frame({ protocol: 'json', version: 1 }));
+    });
+
+    socket.on('message', (data) => {
+      const messages = data.split(RECORD_SEPARATOR).filter((m) => m.length > 0);
+
+      messages.forEach((raw) => {
+        let msg;
+        try {
+          msg = JSON.parse(raw);
+        } catch (e) {
+          return;
         }
-      );
 
-      check(moveRes, {
-        'move status 200': (r) => r.status === 200,
-        'move response time < 100ms': (r) => r.timings.duration < 100,
+        if (!handshakeDone) {
+          handshakeDone = true;
+
+          joinLatencyStart = Date.now();
+          socket.send(
+            frame({
+              type: 1,
+              target: 'JoinGame',
+              arguments: [playerName, roomId],
+              invocationId: '1',
+            })
+          );
+          return;
+        }
+
+        if (msg.type === 3 && msg.invocationId === '1') {
+          const joinLatency = Date.now() - joinLatencyStart;
+          signalrLatency.add(joinLatency);
+
+          influx.write(
+            'signalr_join_latency',
+            { duration_ms: joinLatency, status_code: 200 },
+            { player: playerName, room: roomId.toString() }
+          );
+
+          const directions = ['up', 'down', 'left', 'right'];
+          let moveIndex = 0;
+
+          const moveInterval = () => {
+            if (moveIndex >= 10) {
+              socket.send(
+                frame({ type: 1, target: 'LeaveGame', arguments: [], invocationId: `leave` })
+              );
+              sleep(0.2);
+              socket.close();
+              return;
+            }
+
+            const direction = directions[moveIndex % directions.length];
+            const moveStart = Date.now();
+
+            socket.send(
+              frame({
+                type: 1,
+                target: 'Move',
+                arguments: [playerName, direction],
+                invocationId: `move-${moveIndex}`,
+              })
+            );
+
+            const moveLatency = Date.now() - moveStart;
+            signalrLatency.add(moveLatency);
+            signalrMessages.add(1);
+
+            influx.write(
+              'signalr_move_latency',
+              { duration_ms: moveLatency, direction: direction },
+              { player: playerName, room: roomId.toString() }
+            );
+
+            moveIndex++;
+            socket.setTimeout(moveInterval, 200);
+          };
+
+          socket.setTimeout(moveInterval, 200);
+        }
       });
-
-      signalrLatency.add(moveRes.timings.duration);
-      signalrMessages.add(1);
-
-      influx.write(
-        'signalr_move_latency',
-        {
-          duration_ms: moveRes.timings.duration,
-          direction: direction,
-        },
-        {
-          player: playerName,
-          room: roomId.toString(),
-        }
-      );
-
-      sleep(2);
-    }
-  });
-
-  group('SignalR Disconnect', () => {
-    const leaveRes = http.post(
-      `http://localhost:5157/gamehub`,
-      JSON.stringify({
-        method: 'LeaveGame',
-        arguments: [],
-      }),
-      {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      }
-    );
-
-    check(leaveRes, {
-      'leave status 200': (r) => r.status === 200,
     });
 
-    signalrLatency.add(leaveRes.timings.duration);
+    socket.on('error', () => {
+      check(false, { 'signalr_ws_connected': false });
+    });
+
+    socket.setTimeout(() => {
+      socket.close();
+    }, 15000);
   });
+
+  check(res, { 'signalr ws status 101': (r) => r && r.status === 101 });
 }
