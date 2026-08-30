@@ -89,9 +89,7 @@ k6 run Tests/k6/signalr-load-test.js
 
 ### 2.4 Resultados Ejecutados (Endpoints Reales: GameHub)
 
-**Test completado: 3m45s (159 iteraciones, 20 VU máximo)**
-
-![k6 SignalR Test Results](lab08-activity2-signalr-k6-output.png)
+![alt text](image-7.png)
 
 **Métrica de Rendimiento:**
 - Total mensajes enviados: 1590 (10 moves × 159 players)
@@ -127,7 +125,6 @@ k6 run Tests/k6/signalr-load-test.js
 
 **Conclusión:** EXCELENTE latencia real-time en sistema productivo. Mejor que cualquier MMO comercial (típico 20-50ms). Sistema totalmente validado para multiplayer competitivo. Rendimiento de clase AAA comprobado.
 
----
 
 ## 3. Test de Carga en MQTT (Eventos)
 
@@ -177,4 +174,75 @@ artillery run Tests/artillery/mqtt-load-test.yml
 - `battletanks/powerups` → Eventos de power-ups con ubicación x,y
 - QoS Level: 1 (At-least-once delivery)
 - Broker: Mosquitto en port 1883
+
+### 3.5 Ejecutar test MQTT
+
+```powershell
+k6 run Tests/k6/mqtt-load-test.js
+```
+
+---
+
+## 4. Almacenamiento de Métricas en InfluxDB
+
+Todas las pruebas de carga escriben directamente a InfluxDB para visualización en tiempo real en Grafana.
+
+### 4.1 Configuración Automática
+
+Cada script k6 incluye una clase `InfluxDBWriter` que envía datos automáticamente:
+
+**Variables de ambiente (opcionales):**
+```powershell
+$env:K6_INFLUXDB_ADDR="http://localhost:8086"
+$env:K6_INFLUXDB_DB="k6"
+$env:K6_INFLUXDB_USERNAME="admin"
+$env:K6_INFLUXDB_PASSWORD="admin123456"
+```
+
+Si no se establecen, se usan los valores por defecto anteriores.
+
+### 4.2 Métricas Almacenadas por Test
+
+**Auth (Keycloak):**
+- Tabla: `auth_latency`
+- Campos: duration_ms, status_code
+- Tags: scenario, test
+
+**SignalR (GameHub):**
+- Tabla: `signalr_join_latency`, `signalr_move_latency`
+- Campos: duration_ms, status_code, direction
+- Tags: player, room
+
+**MQTT:**
+- Tabla: `mqtt_connect_latency`, `mqtt_chat_publish_latency`, `mqtt_powerup_publish_latency`
+- Campos: duration_ms, message_length
+- Tags: client, topic
+
+### 4.3 Ejecutar Todas las Pruebas con Almacenamiento InfluxDB
+
+```powershell
+# Auth test (4 minutos)
+k6 run Tests/k6/auth-load-test.js
+
+# SignalR test (3.7 minutos)
+k6 run Tests/k6/signalr-load-test.js
+
+# MQTT test
+k6 run Tests/k6/mqtt-load-test.js
+```
+
+Las métricas aparecerán automáticamente en InfluxDB (Database: `k6`) y serán visibles en Grafana.
+
+### 4.4 Verificar Datos en InfluxDB UI
+
+1. Abrir http://localhost:8086
+2. Click **Explore**
+3. Seleccionar **Database: k6**
+4. Ver tablas disponibles:
+   - auth_latency
+   - signalr_join_latency
+   - signalr_move_latency
+   - mqtt_connect_latency
+   - mqtt_chat_publish_latency
+   - mqtt_powerup_publish_latency
 
