@@ -1,5 +1,5 @@
 import mqtt from 'k6/x/mqtt';
-import { check } from 'k6';
+import { check, sleep } from 'k6';
 import { Trend, Counter } from 'k6/metrics';
 import http from 'k6/http';
 
@@ -73,8 +73,13 @@ export default function () {
     clientID: clientId,
   });
 
+  let connectionSuccess = false;
+  let connectLatency = 0;
+
   client.on('connect', () => {
-    const connectLatency = Date.now() - startTime;
+    connectLatency = Date.now() - startTime;
+    connectionSuccess = true;
+
     check(connectLatency < 1000, {
       'mqtt connect < 1000ms': true,
     });
@@ -96,6 +101,29 @@ export default function () {
 
   client.on('message', (topic, message) => {
     mqttMessagesReceived.add(1);
+  });
+
+  client.on('error', (error) => {
+    check(false, {
+      'mqtt connection established': false,
+    });
+  });
+
+  // Wait for connection (up to 10 seconds)
+  for (let i = 0; i < 100; i++) {
+    if (connectionSuccess) break;
+    sleep(0.1);
+  }
+
+  if (!connectionSuccess) {
+    check(false, {
+      'mqtt connection established': false,
+    });
+    return;
+  }
+
+  check(true, {
+    'mqtt connection established': true,
   });
 
   // Publish chat messages
@@ -127,6 +155,8 @@ export default function () {
         topic: 'battletanks/chat',
       }
     );
+
+    sleep(0.5);
   }
 
   // Publish power-up events
@@ -159,10 +189,11 @@ export default function () {
         topic: 'battletanks/powerups',
       }
     );
+
+    sleep(0.5);
   }
 
   client.unsubscribe(['battletanks/chat', 'battletanks/powerups']);
-  client.close();
 
   mqttLatency.add(Date.now() - startTime);
 }
