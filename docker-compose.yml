@@ -47,10 +47,45 @@ services:
     networks:
       - battle_net
 
+  influxdb:
+    image: influxdb:2.7
+    container_name: capstone-tanks-influxdb
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: admin123456
+      DOCKER_INFLUXDB_INIT_ORG: battletanks
+      DOCKER_INFLUXDB_INIT_BUCKET: metrics
+      DOCKER_INFLUXDB_INIT_RETENTION: 30d
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: myAdminToken
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb-storage:/var/lib/influxdb2
+    networks:
+      - battle_net
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: capstone-tanks-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-storage:/var/lib/grafana
+    depends_on:
+      - influxdb
+    networks:
+      - battle_net
+
 volumes:
   pgdata:
   redisdata:
   mosquitto-data:
+  influxdb-storage:
+  grafana-storage:
 
 networks:
   battle_net:

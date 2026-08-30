@@ -26,3 +26,5 @@ Thumbs.db
 
 /docs/architecture-decisions/
 /.codegraph
+k6.zip
+k6/k6/
