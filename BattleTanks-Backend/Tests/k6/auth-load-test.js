@@ -1,0 +1,87 @@
+import http from 'k6/http';
+import { check, sleep, group } from 'k6';
+import { Rate, Trend } from 'k6/metrics';
+
+export const errorRate = new Rate('errors');
+export const authLatency = new Trend('auth_latency');
+
+export const options = {
+  stages: [
+    { duration: '30s', target: 10 },
+    { duration: '60s', target: 100 },
+    { duration: '120s', target: 100 },
+    { duration: '30s', target: 0 },
+  ],
+  thresholds: {
+    http_req_duration: ['p(95)<500'],
+    http_req_failed: ['rate<0.05'],
+    errors: ['rate<0.05'],
+  },
+};
+
+const users = [];
+for (let i = 1; i <= 100; i++) {
+  users.push({
+    username: `testuser${i}`,
+    email: `testuser${i}@battletanks.local`,
+    password: 'TestPassword123!',
+  });
+}
+
+export default function () {
+  const user = users[__VU % users.length];
+
+  group('Keycloak Authentication Flow', () => {
+    const loginRes = http.post(
+      'http://localhost:8080/realms/master/protocol/openid-connect/token',
+      {
+        client_id: 'battletanks-client',
+        client_secret: 'your-client-secret',
+        username: user.username,
+        password: user.password,
+        grant_type: 'password',
+      },
+      {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+      }
+    );
+
+    const loginSuccess = check(loginRes, {
+      'keycloak login status 200': (r) => r.status === 200,
+      'login response time < 500ms': (r) => r.timings.duration < 500,
+      'token in response': (r) => r.body.includes('access_token'),
+    });
+
+    if (!loginSuccess) {
+      errorRate.add(1);
+    }
+    authLatency.add(loginRes.timings.duration);
+
+    sleep(1);
+
+    if (loginRes.status === 200) {
+      const tokenBody = JSON.parse(loginRes.body);
+      const accessToken = tokenBody.access_token;
+
+      const userInfoRes = http.get(
+        'http://localhost:8080/realms/master/protocol/openid-connect/userinfo',
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
+
+      check(userInfoRes, {
+        'userinfo status 200': (r) => r.status === 200,
+        'userinfo response time < 300ms': (r) => r.timings.duration < 300,
+      });
+
+      authLatency.add(userInfoRes.timings.duration);
+    }
+
+    sleep(1);
+  });
+}

@@ -1,0 +1,62 @@
+config:
+  target: "mqtt://localhost:1883"
+  phases:
+    - duration: 30
+      arrivalRate: 5
+      name: "Ramp-up"
+    - duration: 30
+      arrivalRate: 10
+      name: "Ramp-up"
+    - duration: 120
+      arrivalRate: 10
+      name: "Steady State"
+    - duration: 30
+      arrivalRate: 0
+      name: "Ramp-down"
+
+  mqtt:
+    clientId: "artillery-client"
+    clean: true
+    protocolVersion: 4
+
+scenarios:
+  - name: "MQTT Chat Events"
+    weight: 50
+    flow:
+      - subscribe:
+          topic: "battletanks/chat"
+
+      - think: 2
+
+      - publish:
+          topic: "battletanks/chat"
+          payload: |
+            {
+              "playerId": "{{ playerId }}",
+              "username": "Player{{ playerId }}",
+              "message": "Test message {{ timestamp }}",
+              "timestamp": "{{ timestamp }}"
+            }
+
+      - think: 5
+
+  - name: "MQTT PowerUp Events"
+    weight: 50
+    flow:
+      - subscribe:
+          topic: "battletanks/powerups"
+
+      - think: 3
+
+      - publish:
+          topic: "battletanks/powerups"
+          payload: |
+            {
+              "powerUpId": "{{ powerUpId }}",
+              "type": "health",
+              "x": {{ randomX }},
+              "y": {{ randomY }},
+              "timestamp": "{{ timestamp }}"
+            }
+
+      - think: 5
