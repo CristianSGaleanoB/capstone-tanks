@@ -160,33 +160,35 @@ k6 run Tests/k6/mqtt-load-test.js
 ### 3.4 Resultados Ejecutados
 
 **Métrica de Rendimiento:**
-- Total mensajes publicados: 170,620 (chat + power-ups)
-- Total iteraciones completadas: 17,062 (99.70% success rate)
-- Throughput: 710.92 msg/seg
+- Total mensajes publicados: 167,400 (chat + power-ups)
+- Total iteraciones completadas: 16,741 (99.70% success rate)
+- Throughput: 697.50 msg/seg
 - Pico de clientes: 50 simultáneos
 - Duración total: 4 minutos
 
 **Latencia de Publicación MQTT:**
 - Mínima: 0ms
-- Promedio: 24.81ms
-- p90: 89ms
-- **p95: 218ms** (sobre el threshold de 150ms definido, aceptable para chat/eventos no críticos, no para posición del tanque)
-- Máxima: 709ms
+- Promedio: 25.16ms
+- p90: 96ms
+- **p95: 220ms** (sobre el threshold de 150ms definido, aceptable para chat/eventos no críticos, no para posición del tanque)
+- Máxima: 686ms
 
 **Latencia de Conexión:**
 - Check "connect < 1000ms": ✓ cumplido en el 99.70% de los casos
-- `http_req_failed`: 0.00% de 187,682 requests hacia InfluxDB (todas las escrituras de métricas confirmadas)
+- `http_req_failed`: 0.00% de 184,140 requests hacia InfluxDB (todas las escrituras de métricas confirmadas)
 - Conexiones reales verificadas en logs de Mosquitto (handshake TCP confirmado en el broker)
 
 **Análisis de Rendimiento:**
 - Escalabilidad: ramp-up de 0 a 50 clientes sin errores de conexión
-- Consistencia: 17,062 de 17,112 checks exitosos durante toda la ejecución
-- Red: 413 MB recibidos, 73 MB enviados
+- Consistencia: 16,741 de 16,790 checks exitosos durante toda la ejecución
+- Red: 405 MB recibidos, 73 MB enviados
 - Los 50 checks fallidos corresponden a VUs interrumpidos durante el ramp-down final (comportamiento esperado al cortar conexiones activas)
 
 **Nota técnica sobre el desarrollo del script:** La extensión `k6/x/mqtt` expone su API mediante `import { Client } from 'k6/x/mqtt'` con conexión explícita vía `client.connect(brokerURL)`, no mediante un constructor con opciones de broker como sugiere la documentación de otras extensiones similares de k6. El primer intento instanciaba el cliente con configuración pero nunca invocaba `connect()`, por lo que el evento `connect` nunca se disparaba y las publicaciones fallaban por cliente no inicializado. Corregido usando el patrón correcto: instanciar sin argumentos, registrar los listeners (`on('connect')`, `on('message')`, `on('error')`) y luego llamar `client.connect('mqtt://localhost:1883')` explícitamente. Todas las publicaciones (`client.publish(topic, message)`) y suscripciones (`client.subscribe(topic)`) ocurren dentro del callback `on('connect')`, siguiendo el modelo asincrónico de eventos de k6.
 
-**Conclusión:** MQTT validado con éxito, con conexiones reales confirmadas en Mosquitto y datos verificados en InfluxDB. El broker maneja 50 clientes concurrentes publicando en `battletanks/chat` y `battletanks/powerups`, manteniendo 99.7% de éxito. La latencia p95 de 218ms es aceptable para eventos de chat/power-ups (no bloquean el gameplay), aunque queda fuera del threshold original de 150ms bajo 50 clientes concurrentes.
+**Nota técnica sobre cardinalidad en InfluxDB:** la primera versión del script usaba `client: clientId` como tag, donde `clientId` incluye un timestamp único por iteración (`k6-client-${__VU}-${Date.now()}`). Como InfluxDB indexa cada combinación de tags como una serie propia, esto generó más de 51,000 series distintas en una sola corrida, dejando la UI de InfluxDB prácticamente inutilizable al intentar listarlas. Corregido moviendo `clientId` a un field (no se indexa) y usando `vu: __VU` como tag en su lugar, acotado al máximo de VUs (50). La cardinalidad total de la base bajó de 51,228 a 192 series tras recrear la base y volver a correr los tres tests.
+
+**Conclusión:** MQTT validado con éxito, con conexiones reales confirmadas en Mosquitto y datos verificados en InfluxDB. El broker maneja 50 clientes concurrentes publicando en `battletanks/chat` y `battletanks/powerups`, manteniendo 99.7% de éxito. La latencia p95 de 220ms es aceptable para eventos de chat/power-ups (no bloquean el gameplay), aunque queda fuera del threshold original de 150ms bajo 50 clientes concurrentes.
 
 ### 3.5 Verificar Datos en InfluxDB
 
@@ -255,8 +257,6 @@ Las métricas aparecerán automáticamente en InfluxDB (Database: `k6`) y serán
 
 ### 4.4 Verificar Datos Guardados en InfluxDB
 
-**Después de ejecutar cada test, verificar en InfluxDB:**
-
 1. Abrir http://localhost:8086
 2. Click **Explore**
 3. Seleccionar **Database: k6**
@@ -270,5 +270,4 @@ Las métricas aparecerán automáticamente en InfluxDB (Database: `k6`) y serán
 
 5. Hacer click en cada tabla para verificar que contiene datos (registros)
 
-**Resultado esperado:** Todas las tablas tienen datos → ✓ **Los datos están en InfluxDB correctamente.**
 

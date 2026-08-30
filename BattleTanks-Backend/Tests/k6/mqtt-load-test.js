@@ -81,8 +81,8 @@ export default function () {
 
     influx.write(
       'mqtt_connect_latency',
-      { duration_ms: connectLatency },
-      { client: clientId }
+      { duration_ms: connectLatency, client: clientId },
+      { vu: __VU.toString() }
     );
 
     client.subscribe('battletanks/chat');
@@ -106,8 +106,8 @@ export default function () {
 
       influx.write(
         'mqtt_chat_publish_latency',
-        { duration_ms: latency, message_length: chatMessage.length },
-        { client: clientId, topic: 'battletanks/chat' }
+        { duration_ms: latency, message_length: chatMessage.length, client: clientId },
+        { vu: __VU.toString(), topic: 'battletanks/chat' }
       );
     }
 
@@ -130,8 +130,8 @@ export default function () {
 
       influx.write(
         'mqtt_powerup_publish_latency',
-        { duration_ms: latency, message_length: powerUpEvent.length },
-        { client: clientId, topic: 'battletanks/powerups' }
+        { duration_ms: latency, message_length: powerUpEvent.length, client: clientId },
+        { vu: __VU.toString(), topic: 'battletanks/powerups' }
       );
     }
 
