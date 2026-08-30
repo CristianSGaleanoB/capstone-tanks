@@ -37,6 +37,8 @@ Crear dashboards interactivos en Grafana para visualizar las métricas de rendim
    - **Password:** `admin123456`
 5. Click **Save & test** (debe mostrar "Success")
 
+**Conclusión:** Grafana queda conectado a InfluxDB como fuente de datos con el lenguaje InfluxQL, apuntando a la base `k6` donde ya están almacenadas las métricas de Auth, SignalR y MQTT de la Activity 2.
+
 ## 2. Dashboard de Autenticación (Keycloak)
 
 ### 2.1 Crear dashboard
@@ -93,6 +95,8 @@ GROUP BY time(1m) fill(0)
 - Title: "Auth Throughput (req/s)"
 - Unit: short (para mostrar k, M, etc.)
 
+**Conclusión:** Con estos 3 paneles puedo ver de un vistazo cómo se comporta la autenticación contra Keycloak: la latencia p95 (82.64ms con la carga real de 100 usuarios concurrentes), su evolución en el tiempo y cuántas peticiones por segundo soporta el sistema sin degradarse.
+
 ## 3. Dashboard de SignalR (Tiempo Real)
 
 ### 3.1 Panel 1: Latencia p95 de Movimientos
@@ -143,6 +147,8 @@ GROUP BY time(1m) fill(0)
 - Title: "SignalR Total Moves per Minute"
 - X-axis: time
 - Y-axis: "Number of Moves"
+
+**Conclusión:** Este dashboard confirma que la latencia de SignalR se mantiene en el orden de milisegundos (p95 real de 1ms con 20 jugadores concurrentes) durante toda la prueba, y el gráfico de barras deja ver el volumen de movimientos procesados minuto a minuto sin caídas.
 
 ## 4. Dashboard Comparativo
 
@@ -196,6 +202,8 @@ SELECT
 FROM signalr_move_latency
 ```
 
+**Conclusión:** Poner Auth y SignalR uno al lado del otro deja claro que son dos mundos distintos de latencia: Auth tarda decenas de milisegundos porque pasa por Keycloak (validación de credenciales, generación de token), mientras SignalR responde en milisegundo porque es una conexión persistente vía WebSocket sin ese overhead. La tabla de percentiles da el respaldo numérico exacto para justificar esa diferencia.
+
 ## 5. Exportar e Importar Dashboards
 
 ### 5.1 Guardar dashboard
@@ -213,6 +221,8 @@ FROM signalr_move_latency
 3. Seleccionar data source `InfluxDB-k6`
 4. Click **Import**
 
+**Conclusión:** Exportar el dashboard a JSON permite versionarlo junto con el resto del proyecto y recrearlo en cualquier otro ambiente (por ejemplo, si alguien más del equipo necesita levantar el mismo stack de monitoreo) sin tener que armar cada panel de nuevo a mano.
+
 ## 6. Alertas (Opcional)
 
 ### 6.1 Configurar alerta de latencia alta
@@ -226,18 +236,14 @@ FROM signalr_move_latency
 
 Confirmar que los dashboards muestran datos:
 
-- [ ] Panel Auth p95: Debe mostrar ~3.98 ms
-- [ ] Panel SignalR p95: Debe mostrar ~631 µs
+- [ ] Panel Auth p95: Debe mostrar ~82.64 ms
+- [ ] Panel SignalR p95: Debe mostrar ~1 ms
 - [ ] Gráficas time series: Deben mostrar curvas suaves
 - [ ] Datos de últimas 24 horas accesibles
 - [ ] Comparativa Auth vs SignalR visible
 
-## Conclusión
+**Conclusión:** Esta lista es mi último chequeo antes de dar la Activity 3 por cerrada. Si los 5 puntos se cumplen, tengo la certeza de que el dashboard no solo está armado sino que está mostrando datos reales y consistentes con lo medido en la Activity 2, no valores vacíos o desactualizados.
 
-Activity 3 completada. Dashboards en Grafana permiten:
-- Monitoreo en tiempo real de servicios
-- Análisis histórico de rendimiento
-- Comparación entre canales (Auth vs SignalR)
-- Base para alertas y SLO
+## Conclusión General
 
-Los datos de las pruebas de carga están persistidos en InfluxDB y visualizables indefinidamente.
+Con Activity 3 termino el ciclo completo del LAB-8: instalé las herramientas (Activity 1), ejecuté las pruebas de carga reales sobre los tres canales de Battle Tanks (Activity 2) y ahora tengo esos resultados visualizados en dashboards de Grafana que cualquiera del equipo puede consultar sin tener que correr los tests de nuevo. Lo que más rescato es la diferencia de latencia entre Auth y SignalR que quedó visible en el dashboard comparativo: confirma en números algo que ya sabía de forma teórica, que una conexión persistente (WebSocket) es muchísimo más rápida que un flujo de autenticación tradicional, y eso valida por qué Battle Tanks usa SignalR para todo lo que pasa dentro de la partida.

@@ -38,8 +38,6 @@ k6 run Tests/k6/auth-load-test.js
 
 ### 1.4 Resultados Ejecutados
 
-![alt text](image-6.png)
-
 **Métrica de Rendimiento:**
 - Total requests HTTP: 32,416 (login + userinfo)
 - Total iteraciones completadas: 8,104 (99.68% success rate)
@@ -90,8 +88,6 @@ k6 run Tests/k6/signalr-load-test.js
 ```
 
 ### 2.4 Resultados Ejecutados (WebSocket real contra GameHub)
-
-![alt text](image-7.png)
 
 **Métrica de Rendimiento:**
 - Total mensajes de movimiento enviados: 12,880
