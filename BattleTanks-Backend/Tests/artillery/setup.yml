@@ -1,0 +1,25 @@
+config:
+  target: "http://localhost:5157"
+  phases:
+    - duration: 10
+      arrivalRate: 10
+      name: "Ramp-up"
+    - duration: 20
+      arrivalRate: 10
+      name: "Steady State"
+    - duration: 10
+      arrivalRate: 0
+      name: "Ramp-down"
+
+  defaults:
+    headers:
+      Content-Type: "application/json"
+
+scenarios:
+  - name: "Health Check"
+    flow:
+      - get:
+          url: "/api/health"
+          expect:
+            - statusCode: 200
+      - think: 5
