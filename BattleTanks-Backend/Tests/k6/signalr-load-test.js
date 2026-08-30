@@ -64,17 +64,15 @@ export const options = {
 
 export default function () {
   const playerId = __VU;
+  const playerName = `Player${playerId}`;
+  const roomId = 1;
 
-  group('SignalR Connection', () => {
-    const timestamp = Date.now();
-
-    const connectRes = http.post(
-      `http://localhost:5157/api/signalr/connect`,
+  group('SignalR Game Join', () => {
+    const joinRes = http.post(
+      `http://localhost:5157/gamehub`,
       JSON.stringify({
-        playerId: playerId,
-        username: `Player${playerId}`,
-        x: Math.random() * 100,
-        y: Math.random() * 100,
+        method: 'JoinGame',
+        arguments: [playerName, roomId],
       }),
       {
         headers: {
@@ -83,24 +81,39 @@ export default function () {
       }
     );
 
-    check(connectRes, {
-      'connect status 200 or 201': (r) => r.status === 200 || r.status === 201,
+    check(joinRes, {
+      'join status 200': (r) => r.status === 200,
+      'join response time < 500ms': (r) => r.timings.duration < 500,
     });
 
-    signalrLatency.add(connectRes.timings.duration);
+    signalrLatency.add(joinRes.timings.duration);
+
+    influx.write(
+      'signalr_join_latency',
+      {
+        duration_ms: joinRes.timings.duration,
+        status_code: joinRes.status,
+      },
+      {
+        player: playerName,
+        room: roomId.toString(),
+      }
+    );
   });
 
   sleep(1);
 
-  group('SignalR Position Updates', () => {
+  group('SignalR Player Moves', () => {
+    const directions = ['up', 'down', 'left', 'right'];
+
     for (let i = 0; i < 10; i++) {
-      const updateRes = http.post(
-        `http://localhost:5157/api/signalr/update-position`,
+      const direction = directions[i % directions.length];
+
+      const moveRes = http.post(
+        `http://localhost:5157/gamehub`,
         JSON.stringify({
-          playerId: __VU,
-          x: Math.random() * 100,
-          y: Math.random() * 100,
-          angle: Math.random() * 360,
+          method: 'Move',
+          arguments: [playerName, direction],
         }),
         {
           headers: {
@@ -109,14 +122,48 @@ export default function () {
         }
       );
 
-      check(updateRes, {
-        'update status 200': (r) => r.status === 200,
+      check(moveRes, {
+        'move status 200': (r) => r.status === 200,
+        'move response time < 100ms': (r) => r.timings.duration < 100,
       });
 
-      signalrLatency.add(updateRes.timings.duration);
+      signalrLatency.add(moveRes.timings.duration);
       signalrMessages.add(1);
+
+      influx.write(
+        'signalr_move_latency',
+        {
+          duration_ms: moveRes.timings.duration,
+          direction: direction,
+        },
+        {
+          player: playerName,
+          room: roomId.toString(),
+        }
+      );
 
       sleep(2);
     }
+  });
+
+  group('SignalR Disconnect', () => {
+    const leaveRes = http.post(
+      `http://localhost:5157/gamehub`,
+      JSON.stringify({
+        method: 'LeaveGame',
+        arguments: [],
+      }),
+      {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+
+    check(leaveRes, {
+      'leave status 200': (r) => r.status === 200,
+    });
+
+    signalrLatency.add(leaveRes.timings.duration);
   });
 }
