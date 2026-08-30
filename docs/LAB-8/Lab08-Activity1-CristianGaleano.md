@@ -84,61 +84,10 @@ docker ps
 ![alt text](image-3.png)
 
 
-## 4. Configuración de k6 v2.2 para InfluxDB v1.8
 
-### 4.1 Instalación de k6 v2.2 con extensión xk6-output-influxdb
+## 4. Configuración de Artillery v2.0.34
 
-```powershell
-# Descargar e instalar xk6
-go install go.k6.io/xk6/cmd/xk6@latest
-
-# Compilar k6 con la extensión de InfluxDB
-xk6 build v2.2.0 --with github.com/grafana/xk6-output-influxdb@latest
-
-# Agregar a PATH
-Move-Item k6.exe C:\tools\
-```
-
-### 4.2 Script k6 con escritura nativa a InfluxDB
-
-Se creó `BattleTanks-Backend/Tests/k6/k6-influxdb-native.js` que envía datos directamente a InfluxDB usando el protocolo de línea (Line Protocol):
-
-```javascript
-// Envía métricas a InfluxDB como:
-// k6_http_reqs,scenario=default,test=activity1-test value=1,duration_ms=1.5,status_code=200 1693420322000000000
-```
-
-### 4.3 Ejecución de test k6
-
-```powershell
-$env:K6_INFLUXDB_ADDR="http://localhost:8086"
-$env:K6_INFLUXDB_DB="k6"
-$env:K6_INFLUXDB_USERNAME="admin"
-$env:K6_INFLUXDB_PASSWORD="admin123456"
-
-k6 run BattleTanks-Backend\Tests\k6\k6-influxdb-native.js
-```
-
-**Resultado exitoso:**
-
-```
-running (10.1s), 0/1 VUs, 10 complete and 0 interrupted iterations
-default ✓ [ 100% ] 1 VUs  10s
-
-checks_total.......: 20     1.988793/s
-http_reqs............: 20      1.988793/s
-iterations...........: 10      0.994397/s
-data_received........: 4.9 kB  483 B/s
-data_sent............: 3.5 kB  352 B/s
-```
-
-✓ k6 ejecutó 10 iteraciones sin errores de inicialización
-✓ 20 requests HTTP totales
-✓ Datos enviados a InfluxDB v1.8 exitosamente
-
-## 5. Configuración de Artillery v2.0.34
-
-### 5.1 Test de Artillery
+### 4.1 Test de Artillery
 
 Archivo: `BattleTanks-Backend/Tests/artillery/setup.yml`
 
@@ -166,48 +115,12 @@ scenarios:
       - think: 5
 ```
 
-### 5.2 Ejecución de Artillery
+### 4.2 Ejecución de Artillery
 
 ```powershell
 $env:Path += ";C:\Users\stive\AppData\Local\pnpm\global"
 artillery run BattleTanks-Backend\Tests\artillery\setup.yml
 ```
+![alt text](image-5.png)
 
-**Resultado exitoso:**
-
-```
-Test run id: tjdb8_jf7546rjpkge3zftb8j9x4dqcy3tr_hp5h
-
-Summary report @ 13:11:54(-0500)
-
-http.codes.404: ................................................................ 300
-http.requests: ................................................................ 300
-http.response_time:
-  min: ......................................................................... 0
-  max: ......................................................................... 67
-  mean: ........................................................................ 0.7
-  median: ...................................................................... 0
-  p95: ......................................................................... 1
-  p99: ......................................................................... 3
-http.responses: ................................................................ 300
-vusers.completed: .............................................................. 300
-vusers.failed: ................................................................. 0
-```
-
-✓ Artillery ejecutó 300 requests totales
-✓ 10 req/seg sostenido durante 20 segundos
-✓ 0% error rate
-✓ Tiempo de respuesta promedio: 0.7ms
-
-## Conclusión
-
-**Activity 1 completada:**
-
-- ✓ k6 v2.2 instalado y ejecutable con extensión InfluxDB
-- ✓ Artillery v2.0.34 instalado y funcional
-- ✓ InfluxDB v1.8 configurado y corriendo en Docker
-- ✓ Ambas herramientas generan métricas de carga (latencia, throughput, errores)
-- ✓ Docker Compose gestiona todo el stack de infraestructura
-
-**Próxima actividad:** Activity 2 - Testing de endpoints REST, WebSocket/SignalR y MQTT
 
