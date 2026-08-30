@@ -20,6 +20,7 @@ k6 version
 
 ![alt text](image.png)
 
+**Conclusión:** k6 ya estaba instalado de un lab anterior y respondió bien al `k6 version`, así que arranco Activity 1 con la herramienta principal de pruebas de carga lista para usar.
 
 ## 2. Instalación de Artillery
 
@@ -34,6 +35,8 @@ artillery --version
 ```
 
 ![alt text](image-1.png)
+
+**Conclusión:** Artillery quedó instalado como segunda herramienta de carga, esta usa configuración en YAML en vez de JavaScript como k6, así que me sirve para comparar dos formas distintas de armar pruebas de carga.
 
 ## 3. Instalación de InfluxDB v1.8
 
@@ -78,10 +81,11 @@ docker ps
 - Abre http://localhost:8086
 - Usuario: `admin`
 - Password: `admin123456`
-- Organización: `battletanks`
-- Token: `myAdminToken`
+- Base de datos: `k6`
 
 ![alt text](image-3.png)
+
+**Conclusión:** con InfluxDB v1.8 corriendo y autenticado, ya tengo el lugar donde van a caer todas las métricas que genere con k6 más adelante. La v1.8 usa el modelo clásico de usuario y contraseña en vez de organización y token como la v2.x, así que ese fue el ajuste real que tuve que hacer para que todo encajara.
 
 
 
@@ -123,4 +127,8 @@ artillery run BattleTanks-Backend\Tests\artillery\setup.yml
 ```
 ![alt text](image-5.png)
 
+**Conclusión:** con este test de humo confirmo que Artillery apunta bien al backend y que el endpoint `/api/health` responde 200 bajo carga básica, antes de meterme a diseñar los tests más pesados de la Activity 2.
 
+## Conclusión General
+
+Con esto termino la Activity 1: tengo k6, Artillery e InfluxDB v1.8 instalados y hablando entre sí, cada uno cumpliendo un rol distinto. k6 y Artillery son los generadores de carga (uno en JavaScript, el otro en YAML) e InfluxDB es donde van a quedar guardadas todas las métricas que produzcan. Con esta base lista, en la Activity 2 ya puedo enfocarme en diseñar pruebas de carga reales sobre los tres canales de comunicación de Battle Tanks, sin tener que preocuparme por la infraestructura.
