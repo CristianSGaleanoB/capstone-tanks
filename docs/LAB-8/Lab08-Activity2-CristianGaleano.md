@@ -192,16 +192,7 @@ k6 run Tests/k6/mqtt-load-test.js
 
 ### 3.5 Verificar Datos en InfluxDB
 
-**Inmediatamente después de ejecutar el test:**
-
-1. Abrir **http://127.0.0.1:8086** (evitar `localhost`, ver nota en Activity 1 sección 3)
-2. Click **Explore**
-3. Select **Database: k6**
-4. Ver tablas:
-   - `mqtt_connect_latency` - latencia de conexión
-   - `mqtt_chat_publish_latency` - latencia de publicación chat
-   - `mqtt_powerup_publish_latency` - latencia de publicación power-ups
-5. Hacer click en cada tabla para ver los datos almacenados
+InfluxDB v1.8 no tiene interfaz web propia, así que la verificación visual de estos datos (tablas `mqtt_connect_latency`, `mqtt_chat_publish_latency`, `mqtt_powerup_publish_latency`) queda para los dashboards de Grafana en la Activity 3.
 
 ---
 
@@ -257,17 +248,12 @@ Las métricas aparecerán automáticamente en InfluxDB (Database: `k6`) y serán
 
 ### 4.4 Verificar Datos Guardados en InfluxDB
 
-1. Abrir http://127.0.0.1:8086 (evitar `localhost`, ver nota en Activity 1 sección 3)
-2. Click **Explore**
-3. Seleccionar **Database: k6**
-4. Ver tablas disponibles:
-   - `auth_latency` (después de ejecutar auth-load-test.js)
-   - `signalr_join_latency` (después de ejecutar signalr-load-test.js)
-   - `signalr_move_latency` (después de ejecutar signalr-load-test.js)
-   - `mqtt_connect_latency` (después de ejecutar mqtt-load-test.js)
-   - `mqtt_chat_publish_latency` (después de ejecutar mqtt-load-test.js)
-   - `mqtt_powerup_publish_latency` (después de ejecutar mqtt-load-test.js)
+InfluxDB v1.8 no tiene interfaz web propia (a diferencia de la v2.x), así que no hay un "Explore" al que entrar directamente. Las tablas que quedan disponibles tras correr cada test son:
 
-5. Hacer click en cada tabla para verificar que contiene datos (registros)
+- `auth_latency` (después de ejecutar auth-load-test.js)
+- `signalr_join_latency` y `signalr_move_latency` (después de ejecutar signalr-load-test.js)
+- `mqtt_connect_latency`, `mqtt_chat_publish_latency` y `mqtt_powerup_publish_latency` (después de ejecutar mqtt-load-test.js)
+
+La verificación visual de que estos datos están ahí se hace en la Activity 3, conectando Grafana a InfluxDB como fuente de datos y armando los dashboards.
 
 

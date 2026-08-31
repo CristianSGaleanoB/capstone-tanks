@@ -76,16 +76,18 @@ docker ps
 
 ![alt text](image-2.png)
 
-**Acceder a InfluxDB UI:**
+**Verificar que InfluxDB responde:**
 
-- Abre http://127.0.0.1:8086 (usar la IP directa, no `localhost`, para evitar el retraso de varios segundos que Windows agrega intentando resolver por IPv6 primero en este puerto)
+InfluxDB v1.8 open source no trae una interfaz web propia (esa es una función exclusiva de la v2.x). Para confirmar que el servicio está arriba y autenticando bien, alcanza con que responda su endpoint de salud:
+
+- URL base: `http://127.0.0.1:8086` (usar la IP directa, no `localhost`, para evitar el retraso de varios segundos que Windows agrega intentando resolver por IPv6 primero en este puerto)
 - Usuario: `admin`
 - Password: `admin123456`
 - Base de datos: `k6`
 
 ![alt text](image-3.png)
 
-**Conclusión:** con InfluxDB v1.8 corriendo y autenticado, ya tengo el lugar donde van a caer todas las métricas que genere con k6 más adelante. La v1.8 usa el modelo clásico de usuario y contraseña en vez de organización y token como la v2.x, así que ese fue el ajuste real que tuve que hacer para que todo encajara.
+**Conclusión:** con InfluxDB v1.8 corriendo y autenticado, ya tengo el lugar donde van a caer todas las métricas que genere con k6 más adelante. La v1.8 usa el modelo clásico de usuario y contraseña en vez de organización y token como la v2.x, así que ese fue el ajuste real que tuve que hacer para que todo encajara. Como esta versión no tiene UI propia, la visualización de los datos queda para Grafana en la Activity 3.
 
 
 
