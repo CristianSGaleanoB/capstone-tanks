@@ -194,7 +194,7 @@ k6 run Tests/k6/mqtt-load-test.js
 
 **Inmediatamente después de ejecutar el test:**
 
-1. Abrir **http://localhost:8086**
+1. Abrir **http://127.0.0.1:8086** (evitar `localhost`, ver nota en Activity 1 sección 3)
 2. Click **Explore**
 3. Select **Database: k6**
 4. Ver tablas:
@@ -257,7 +257,7 @@ Las métricas aparecerán automáticamente en InfluxDB (Database: `k6`) y serán
 
 ### 4.4 Verificar Datos Guardados en InfluxDB
 
-1. Abrir http://localhost:8086
+1. Abrir http://127.0.0.1:8086 (evitar `localhost`, ver nota en Activity 1 sección 3)
 2. Click **Explore**
 3. Seleccionar **Database: k6**
 4. Ver tablas disponibles:

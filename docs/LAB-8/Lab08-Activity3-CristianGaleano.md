@@ -31,11 +31,13 @@ Crear dashboards interactivos en Grafana para visualizar las métricas de rendim
 4. Configurar:
    - **Name:** `InfluxDB-k6`
    - **Query Language:** `InfluxQL`
-   - **URL:** `http://localhost:8086`
+   - **URL:** `http://influxdb:8086`
    - **Database:** `k6`
    - **User:** `admin`
    - **Password:** `admin123456`
 5. Click **Save & test** (debe mostrar "Success")
+
+**Nota:** la URL usa `influxdb` (el nombre del servicio en `docker-compose.yml`), no `localhost`. Este campo lo usa el propio contenedor de Grafana para conectarse a InfluxDB, y dentro de ese contenedor `localhost` se refiere a Grafana mismo, no a mi Windows. Docker resuelve `influxdb` automáticamente al IP interno del contenedor de InfluxDB porque ambos están en la misma red (`battle_net`).
 
 **Conclusión:** Grafana queda conectado a InfluxDB como fuente de datos con el lenguaje InfluxQL, apuntando a la base `k6` donde ya están almacenadas las métricas de Auth, SignalR y MQTT de la Activity 2.
 

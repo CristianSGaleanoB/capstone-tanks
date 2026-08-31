@@ -78,7 +78,7 @@ docker ps
 
 **Acceder a InfluxDB UI:**
 
-- Abre http://localhost:8086
+- Abre http://127.0.0.1:8086 (usar la IP directa, no `localhost`, para evitar el retraso de varios segundos que Windows agrega intentando resolver por IPv6 primero en este puerto)
 - Usuario: `admin`
 - Password: `admin123456`
 - Base de datos: `k6`
