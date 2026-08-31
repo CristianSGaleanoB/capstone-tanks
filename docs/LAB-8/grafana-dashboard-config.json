@@ -1,0 +1,480 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_INFLUXDB-K6",
+      "label": "InfluxDB-k6",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "influxdb",
+      "pluginName": "InfluxDB"
+    }
+  ],
+  "__requires": [
+    { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "9.0.0" },
+    { "type": "datasource", "id": "influxdb", "name": "InfluxDB", "version": "1.0.0" },
+    { "type": "panel", "id": "stat", "name": "Stat", "version": "" },
+    { "type": "panel", "id": "timeseries", "name": "Time series", "version": "" },
+    { "type": "panel", "id": "barchart", "name": "Bar chart", "version": "" },
+    { "type": "panel", "id": "table", "name": "Table", "version": "" }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 500 }
+            ]
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "auth_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT PERCENTILE(duration_ms, 95) FROM auth_latency WHERE time > now() - 24h",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        }
+      ],
+      "title": "Auth p95 Latency",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 200 }
+            ]
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "signalr_move_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT PERCENTILE(duration_ms, 95) FROM signalr_move_latency WHERE time > now() - 24h",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        }
+      ],
+      "title": "SignalR p95 Latency",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 150 }
+            ]
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "mqtt_chat_publish_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT PERCENTILE(duration_ms, 95) FROM mqtt_chat_publish_latency WHERE time > now() - 24h",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        }
+      ],
+      "title": "MQTT p95 Publish Latency",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "mqtt_chat_publish_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT COUNT(duration_ms) FROM mqtt_chat_publish_latency WHERE time > now() - 24h",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        }
+      ],
+      "title": "MQTT Total Messages Published",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "ms" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "id": 5,
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "auth_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT MEAN(duration_ms) FROM auth_latency WHERE time > now() - 24h GROUP BY time(1m)",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        }
+      ],
+      "title": "Auth Latency Over Time",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "ms" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "id": 6,
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "signalr_move_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT MEAN(duration_ms) FROM signalr_move_latency WHERE time > now() - 24h GROUP BY time(1m)",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        }
+      ],
+      "title": "SignalR Latency Over Time",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "short" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "id": 7,
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single" },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "signalr_move_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT COUNT(duration_ms) FROM signalr_move_latency WHERE time > now() - 24h GROUP BY time(1m) fill(0)",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        }
+      ],
+      "title": "SignalR Moves per Minute",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "ms" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "id": 8,
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "alias": "chat",
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "mqtt_chat_publish_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT MEAN(duration_ms) FROM mqtt_chat_publish_latency WHERE time > now() - 24h GROUP BY time(1m)",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        },
+        {
+          "alias": "powerups",
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "mqtt_powerup_publish_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT MEAN(duration_ms) FROM mqtt_powerup_publish_latency WHERE time > now() - 24h GROUP BY time(1m)",
+          "rawQuery": true,
+          "refId": "B",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        }
+      ],
+      "title": "MQTT Chat vs Power-ups Latency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "ms" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 20 },
+      "id": 9,
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "alias": "Auth",
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "auth_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT MEAN(duration_ms) FROM auth_latency WHERE time > now() - 24h GROUP BY time(1m)",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        },
+        {
+          "alias": "SignalR",
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "signalr_move_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT MEAN(duration_ms) FROM signalr_move_latency WHERE time > now() - 24h GROUP BY time(1m)",
+          "rawQuery": true,
+          "refId": "B",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        },
+        {
+          "alias": "MQTT",
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "mqtt_chat_publish_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT MEAN(duration_ms) FROM mqtt_chat_publish_latency WHERE time > now() - 24h GROUP BY time(1m)",
+          "rawQuery": true,
+          "refId": "C",
+          "resultFormat": "time_series",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        }
+      ],
+      "title": "Auth vs SignalR vs MQTT Latency Comparison",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+      "fieldConfig": {
+        "defaults": { "custom": { "align": "auto", "displayMode": "auto" }, "unit": "ms" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 28 },
+      "id": 10,
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "alias": "Auth",
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "auth_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT PERCENTILE(duration_ms,50) AS p50, PERCENTILE(duration_ms,90) AS p90, PERCENTILE(duration_ms,95) AS p95, MAX(duration_ms) AS max FROM auth_latency",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "table",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        },
+        {
+          "alias": "SignalR",
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "signalr_move_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT PERCENTILE(duration_ms,50) AS p50, PERCENTILE(duration_ms,90) AS p90, PERCENTILE(duration_ms,95) AS p95, MAX(duration_ms) AS max FROM signalr_move_latency",
+          "rawQuery": true,
+          "refId": "B",
+          "resultFormat": "table",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        },
+        {
+          "alias": "MQTT",
+          "datasource": { "type": "influxdb", "uid": "${DS_INFLUXDB-K6}" },
+          "groupBy": [],
+          "measurement": "mqtt_chat_publish_latency",
+          "orderByTime": "ASC",
+          "policy": "autogen",
+          "query": "SELECT PERCENTILE(duration_ms,50) AS p50, PERCENTILE(duration_ms,90) AS p90, PERCENTILE(duration_ms,95) AS p95, MAX(duration_ms) AS max FROM mqtt_chat_publish_latency",
+          "rawQuery": true,
+          "refId": "C",
+          "resultFormat": "table",
+          "select": [[{ "params": ["duration_ms"], "type": "field" }]],
+          "tags": []
+        }
+      ],
+      "title": "Percentiles by Channel",
+      "type": "table"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["battle-tanks", "k6", "load-testing"],
+  "templating": { "list": [] },
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Battle Tanks - Load Tests (Auth, SignalR, MQTT)",
+  "uid": "battletanks-load-tests",
+  "version": 1,
+  "weekStart": ""
+}

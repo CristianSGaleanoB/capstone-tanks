@@ -97,7 +97,7 @@ GROUP BY time(1m) fill(0)
 - Title: "Auth Throughput (req/s)"
 - Unit: short (para mostrar k, M, etc.)
 
-**Conclusión:** Con estos 3 paneles puedo ver de un vistazo cómo se comporta la autenticación contra Keycloak: la latencia p95 (82.64ms con la carga real de 100 usuarios concurrentes), su evolución en el tiempo y cuántas peticiones por segundo soporta el sistema sin degradarse.
+**Conclusión:** Con estos 3 paneles puedo ver de un vistazo cómo se comporta la autenticación contra Keycloak: la latencia p95 (73.1ms con la carga real de 100 usuarios concurrentes), su evolución en el tiempo y cuántas peticiones por segundo soporta el sistema sin degradarse.
 
 ## 3. Dashboard de SignalR (Tiempo Real)
 
@@ -150,7 +150,7 @@ GROUP BY time(1m) fill(0)
 - X-axis: time
 - Y-axis: "Number of Moves"
 
-**Conclusión:** Este dashboard confirma que la latencia de SignalR se mantiene en el orden de milisegundos (p95 real de 1ms con 20 jugadores concurrentes) durante toda la prueba, y el gráfico de barras deja ver el volumen de movimientos procesados minuto a minuto sin caídas.
+**Conclusión:** Este dashboard confirma que la latencia de SignalR se mantiene por debajo del milisegundo con 20 jugadores concurrentes (el panel redondea el p95 a 0ms porque la mayoría de los movimientos se resuelven en fracciones de milisegundo), y el gráfico de barras deja ver el volumen de movimientos procesados minuto a minuto sin caídas.
 
 ## 4. Dashboard Comparativo
 
@@ -206,45 +206,17 @@ FROM signalr_move_latency
 
 **Conclusión:** Poner Auth y SignalR uno al lado del otro deja claro que son dos mundos distintos de latencia: Auth tarda decenas de milisegundos porque pasa por Keycloak (validación de credenciales, generación de token), mientras SignalR responde en milisegundo porque es una conexión persistente vía WebSocket sin ese overhead. La tabla de percentiles da el respaldo numérico exacto para justificar esa diferencia.
 
-## 5. Exportar e Importar Dashboards
+## 5. Dashboard Final
 
-### 5.1 Guardar dashboard
+![Dashboard completo de Grafana con métricas de Auth, SignalR y MQTT](activity3-grafana-dashboard.png)
 
-1. Click ícono menú (tres puntos) en dashboard
-2. Click **Share**
-3. Click **Export** → **View JSON**
-4. Copiar JSON completo
-5. Guardar en: `docs/LAB-8/grafana-dashboard-config.json`
+- Auth p95: 73.1ms
+- SignalR p95: 0ms (sub-milisegundo)
+- MQTT p95 de publicación: 1ms
+- Total de mensajes MQTT (solo chat): 83.7K
 
-### 5.2 Importar en otro ambiente
+La tabla de percentiles al final del dashboard (`Percentiles by Channel`) muestra p50, p90, p95 y máximo para cada canal, seleccionable desde el desplegable inferior porque cada canal llega como una consulta separada al mismo panel.
 
-1. Grafana → **Dashboards** → **New** → **Import**
-2. Pegar JSON o subir archivo
-3. Seleccionar data source `InfluxDB-k6`
-4. Click **Import**
-
-**Conclusión:** Exportar el dashboard a JSON permite versionarlo junto con el resto del proyecto y recrearlo en cualquier otro ambiente (por ejemplo, si alguien más del equipo necesita levantar el mismo stack de monitoreo) sin tener que armar cada panel de nuevo a mano.
-
-## 6. Alertas (Opcional)
-
-### 6.1 Configurar alerta de latencia alta
-
-1. En cualquier panel → Click **Alert**
-2. Definir condition: Si `p95_latency > 500ms` para Auth
-3. Notification channel: Email o Webhook
-4. Click **Save alert**
-
-## 7. Verificación Final
-
-Confirmar que los dashboards muestran datos:
-
-- [ ] Panel Auth p95: Debe mostrar ~82.64 ms
-- [ ] Panel SignalR p95: Debe mostrar ~1 ms
-- [ ] Gráficas time series: Deben mostrar curvas suaves
-- [ ] Datos de últimas 24 horas accesibles
-- [ ] Comparativa Auth vs SignalR visible
-
-**Conclusión:** Esta lista es mi último chequeo antes de dar la Activity 3 por cerrada. Si los 5 puntos se cumplen, tengo la certeza de que el dashboard no solo está armado sino que está mostrando datos reales y consistentes con lo medido en la Activity 2, no valores vacíos o desactualizados.
 
 ## Conclusión General
 
