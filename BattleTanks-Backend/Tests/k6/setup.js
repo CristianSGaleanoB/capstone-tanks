@@ -7,8 +7,8 @@ export const options = {
 };
 
 export default function () {
-  const res = http.get('http://localhost:5157/api/health');
-  
+  const res = http.get('http://localhost:5157/api/room');
+
   check(res, {
     'status is 200': (r) => r.status === 200,
     'response time < 200ms': (r) => r.timings.duration < 200,
