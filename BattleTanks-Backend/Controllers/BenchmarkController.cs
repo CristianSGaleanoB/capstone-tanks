@@ -21,6 +21,13 @@ public class BenchmarkController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("ranking-query-cached")]
+    public async Task<ActionResult<BenchmarkResult>> BenchmarkRankingQueryCached()
+    {
+        var result = await _benchmarkService.BenchmarkRankingQueryCachedAsync();
+        return Ok(result);
+    }
+
     [HttpPost("player-lookup")]
     public async Task<ActionResult<BenchmarkResult>> BenchmarkPlayerLookup()
     {
