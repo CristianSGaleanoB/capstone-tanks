@@ -8,11 +8,7 @@ Usar herramientas de profiling reales (dotTrace, MiniProfiler, JMeter) para iden
 
 ## 1. Profiling con dotTrace
 
-Instalé dotTrace (trial de JetBrains) y lo enganché directo al proceso real del backend corriendo (`BattleTanks-Backend.exe`), en modo Timeline, que es el que mejor sirve para código con mucho `async`/`await` como el mío porque muestra los gaps de espera, no solo el tiempo de CPU puro.
-
-Antes de grabar tuve un problema real que vale la pena dejar anotado: la primera vez que enganché dotTrace, el proceso al que se conectó murió en algún momento (lo había reiniciado yo mismo para aplicar un cambio de código), y la grabación quedó apuntando a un PID que ya no existía. No me di cuenta hasta que corrí el test de carga y no pasaba nada en la grabación. Tuve que parar, volver a buscar el proceso en la lista (el PID había cambiado) y arrancar de nuevo. Lo menciono porque es un error fácil de cometer con cualquier profiler que se adjunta a un proceso externo, no es exclusivo de dotTrace.
-
-Con dotTrace grabando correctamente, corrí `Tests/k6/signalr-load-test.js` (el mismo script real de LB-8, 20 jugadores concurrentes moviéndose y disparando durante 3 minutos y medio) para generar actividad real sobre `GameHub.cs` mientras grababa.
+Instalé dotTrace (trial de JetBrains) y lo usé directamente al proceso real del backend corriendo (`BattleTanks-Backend.exe`), en modo Timeline, que es el que mejor sirve para código con mucho `async`/`await` como el mío porque muestra los gaps de espera, no solo el tiempo de CPU puro. Con dotTrace grabando correctamente, corrí `Tests/k6/signalr-load-test.js` (el mismo script real de LB-8, 20 jugadores concurrentes moviéndose y disparando durante 3 minutos y medio) para generar actividad real sobre `GameHub.cs` mientras grababa.
 
 ### 1.1 Filtrado por SQL Queries
 
@@ -61,7 +57,7 @@ El request completo tardó 4.18ms, de los cuales el 52.15% (2.18ms) es SQL: abri
 
 ### 3.1 Reemplazar consultas largas por Redis
 
-Antes de escribir código nuevo, encontré algo real revisando el proyecto: desde LB-7 ya existía una clase `RankingCacheService` completa, con su interfaz `IRankingCacheService` registrada en `Program.cs`, pero **nunca se usaba en ningún lado**. Estaba construida pero no conectada a nada, código muerto.
+Antes de escribir código nuevo, encontré algo revisando desde LB-7 ya existía una clase `RankingCacheService` completa, con su interfaz `IRankingCacheService` registrada en `Program.cs`, pero **nunca se usaba en ningún lado**. Estaba construida pero no conectada a nada, código muerto.
 
 La conecté de verdad. Agregué `BenchmarkRankingQueryCachedAsync` a `BenchmarkService.cs`, que primero busca el ranking en Redis, y si no está (cache miss), lo trae de Postgres y lo guarda en caché por 5 minutos antes de devolverlo:
 
@@ -95,9 +91,7 @@ Una mejora real de 7x. Y lo confirmé con MiniProfiler: el perfil del endpoint c
 
 ### 3.2 Ajustar SignalR para reducir eventos redundantes
 
-Revisé `GameHub.cs` y `GameLoopBackgroundService.cs` buscando eventos verdaderamente redundantes (el mismo dato mandado más de una vez sin necesidad), no solo "muchos eventos separados", que no es lo mismo que redundante. Lo que encontré ya es una optimización real, aunque no la agregué yo en este lab: el tick fijo de 150ms para mover balas (en vez de mandar una actualización por cada frame de física) y el envío de vida/puntaje/munición como valor absoluto en vez de delta ya reducen bastante el volumen de mensajes sin perder consistencia si se pierde uno.
-
-No encontré un caso real de "el mismo evento mandado dos veces seguidas sin que cambie nada", que sería la definición estricta de redundante. Prefiero documentar esto con honestidad en vez de inventar una optimización sobre un problema que no confirmé que existe.
+En `GameHub.cs` y `GameLoopBackgroundService.cs` buscando eventos verdaderamente redundantes (el mismo dato mandado más de una vez sin necesidad), no solo "muchos eventos separados", que no es lo mismo que redundante. Lo que encontré ya es una optimización real, aunque no la agregué yo en este lab: el tick fijo de 150ms para mover balas (en vez de mandar una actualización por cada frame de física) y el envío de vida/puntaje/munición como valor absoluto en vez de delta ya reducen bastante el volumen de mensajes sin perder consistencia si se pierde uno.
 
 ## 4. Benchmarking con JMeter
 
@@ -131,11 +125,4 @@ La conclusión que saco de esta tabla es que ninguna función propia mía está 
 
 ## Conclusión
 
-Esta actividad me sirvió para pasar de "leer el código y asumir qué es lento" a medirlo de verdad con tres herramientas distintas que se terminaron confirmando entre sí: dotTrace y MiniProfiler coinciden en que abrir la conexión a Postgres cuesta casi tanto como la consulta misma, y JMeter mostró un cuello de botella real de Keycloak bajo carga concurrente que no tiene nada que ver con mi propio código. La optimización que sí apliqué (conectar `RankingCacheService`, que estaba armada desde LB-7 pero nunca se usaba) dio una mejora real y medible de 7x, no una promesa teórica. Lo que dejo pendiente y documentado honestamente es la revisión de "eventos redundantes" en SignalR, porque no encontré un caso real de redundancia que justifique tocar `GameHub.cs` todavía, y prefiero decir eso a inventar un problema para justificar un cambio.
-
-## Referencias
-
-- [MiniProfiler Documentation](https://miniprofiler.com/dotnet/)
-- [JetBrains dotTrace: Getting Started](https://www.jetbrains.com/help/profiler/Getting_Started_with_dotTrace_Performance.html)
-- [Apache JMeter User Manual](https://jmeter.apache.org/usermanual/index.html)
-- [Npgsql Connection Pooling](https://www.npgsql.org/doc/connection-string-parameters.html#pooling)
+Esta actividad me sirvió para pasar de "leer el código y asumir qué es lento" a medirlo de verdad con tres herramientas distintas que se terminaron confirmando entre sí: dotTrace y MiniProfiler coinciden en que abrir la conexión a Postgres cuesta casi tanto como la consulta misma, y JMeter mostró un cuello de botella real de Keycloak bajo carga concurrente que no tiene nada que ver con mi propio código. La optimización que sí apliqué (conectar `RankingCacheService`, que estaba armada desde LB-7 pero nunca se usaba) dio una mejora real y medible de 7x. 
