@@ -1,0 +1,21 @@
+<div class="hud-card">
+  <h4>{{ player().name }}</h4>
+  <p class="hearts">
+    @for (i of [1, 2, 3, 4, 5]; track i) {
+      <span>{{ i <= player().health ? '♥' : '♡' }}</span>
+    }
+  </p>
+  <p>Munición: {{ player().ammo }} / {{ player().maxAmmo }}</p>
+  <p>Puntos: {{ player().score }}</p>
+  @switch (player().tankState) {
+    @case ('alive') {
+      <p class="state alive">Vivo</p>
+    }
+    @case ('hurt') {
+      <p class="state hurt">Herido</p>
+    }
+    @case ('destroyed') {
+      <p class="state destroyed">Muerto</p>
+    }
+  }
+</div>

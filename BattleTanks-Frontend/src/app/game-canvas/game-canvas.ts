@@ -16,6 +16,8 @@ import { ChatStore } from '../store/chat.store';
 import { LatencyStore } from '../store/latency.store';
 import { RoomService } from '../room.service';
 import { MqttPowerUpEventsStore } from '../store/mqtt-power-up-events.store';
+import { TankHud } from '../tank-hud/tank-hud';
+import { drawTank } from './draw-tank';
 
 const POWER_UP_COLORS: Record<string, string> = {
   AmmoBoost: '#ffd60a',
@@ -31,7 +33,7 @@ const POWER_UP_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'app-game-canvas',
-  imports: [],
+  imports: [TankHud],
   templateUrl: './game-canvas.html',
   styleUrl: './game-canvas.scss',
 })
@@ -166,50 +168,7 @@ export class GameCanvas {
     // Players
     const now = Date.now();
     for (const player of this.store.players()) {
-      const px = player.x * 40;
-      const py = player.y * 40;
-
-      const hasActiveBuff =
-        this.isBuffActive(player.ammoBoostExpiresAt, now) ||
-        this.isBuffActive(player.invulnerabilityExpiresAt, now);
-
-      if (hasActiveBuff) {
-        ctx.beginPath();
-        ctx.arc(px + 20, py + 20, 22, 0, Math.PI * 2);
-        ctx.strokeStyle = this.isBuffActive(player.invulnerabilityExpiresAt, now)
-          ? '#00b4d8'
-          : '#ffd60a';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-      }
-
-      ctx.fillStyle = '#e85d04';
-      ctx.fillRect(px + 4, py + 4, 32, 32);
-
-      ctx.strokeStyle = '#b04400';
-      ctx.lineWidth = 2;
-
-      //canon
-      const barrelLength = 12;
-      const dirVectors: Record<string, [number, number]> = {
-        up: [0, -1],
-        down: [0, 1],
-        left: [-1, 0],
-        right: [1, 0],
-      };
-      const [dx, dy] = dirVectors[player.direction];
-
-      ctx.beginPath();
-      ctx.moveTo(px + 20, py + 20);
-      ctx.lineTo(px + 20 + dx * barrelLength, py + 20 + dy * barrelLength);
-      ctx.strokeStyle = '#b04400';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '10px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(player.name, px + 20, py - 12);
+      drawTank(ctx, player, now);
     }
 
     // Bullets
@@ -217,11 +176,6 @@ export class GameCanvas {
       ctx.fillStyle = '#ffff00';
       ctx.fillRect(bullet.x * 40 + 17, bullet.y * 40 + 17, 6, 6);
     }
-  }
-
-  private isBuffActive(expiresAt: string | null, now: number): boolean {
-    if (!expiresAt) return false;
-    return new Date(expiresAt).getTime() > now;
   }
 
   @HostListener('document:keydown', ['$event'])

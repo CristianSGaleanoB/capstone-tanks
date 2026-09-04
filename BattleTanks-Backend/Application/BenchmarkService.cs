@@ -16,14 +16,14 @@ public interface IBenchmarkService
 public class BenchmarkService : IBenchmarkService
 {
     private readonly AppDbContext _context;
-    private readonly IRankingCacheService _rankingCache;
+    private readonly IRankingService _rankingService;
     private const int WarmupIterations = 2;
     private const int MeasuredIterations = 5;
 
-    public BenchmarkService(AppDbContext context, IRankingCacheService rankingCache)
+    public BenchmarkService(AppDbContext context, IRankingService rankingService)
     {
         _context = context;
-        _rankingCache = rankingCache;
+        _rankingService = rankingService;
     }
 
     public async Task<BenchmarkResult> BenchmarkRankingQueryAsync()
@@ -68,14 +68,14 @@ public class BenchmarkService : IBenchmarkService
     {
         // Warmup: first call is a cache miss (queries Postgres and populates Redis),
         // every call after is a cache hit.
-        await GetRankingCachedAsync();
+        await _rankingService.GetTopRankingAsync(10);
 
         var times = new List<long>();
 
         for (int i = 0; i < MeasuredIterations; i++)
         {
             var sw = Stopwatch.StartNew();
-            _ = await GetRankingCachedAsync();
+            _ = await _rankingService.GetTopRankingAsync(10);
             sw.Stop();
             times.Add(sw.ElapsedMilliseconds);
         }
@@ -89,30 +89,6 @@ public class BenchmarkService : IBenchmarkService
             MaxMs = times.Max(),
             TotalMs = times.Sum()
         };
-    }
-
-    private async Task<List<RankingEntry>> GetRankingCachedAsync()
-    {
-        var cached = await _rankingCache.GetTopRankingAsync(10);
-        if (cached is not null)
-        {
-            return cached;
-        }
-
-        var fresh = await _context.Scores
-            .AsNoTracking()
-            .OrderByDescending(s => s.Points)
-            .Take(10)
-            .Select(s => new RankingEntry
-            {
-                PlayerId = s.PlayerId,
-                PlayerName = s.Player != null ? s.Player.Username : string.Empty,
-                Points = s.Points
-            })
-            .ToListAsync();
-
-        await _rankingCache.CacheRankingAsync(fresh, TimeSpan.FromMinutes(5));
-        return fresh;
     }
 
     public async Task<BenchmarkResult> BenchmarkPlayerLookupAsync()

@@ -1,4 +1,5 @@
-import { Component, signal, inject, computed, effect } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, inject, computed, effect } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { KEYCLOAK_EVENT_SIGNAL } from 'keycloak-angular';
 import { GameService } from '../game.service';
@@ -17,9 +18,10 @@ interface Benchmark {
 
 @Component({
   selector: 'app-waiting-room',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './waiting-room.html',
   styleUrl: './waiting-room.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WaitingRoom {
   private readonly gameService = inject(GameService);

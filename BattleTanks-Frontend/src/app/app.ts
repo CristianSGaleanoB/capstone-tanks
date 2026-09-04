@@ -1,4 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { GameService } from './game.service';
 import { GameStore } from './store/game.store';
 import { MapStore } from './store/map.store';
@@ -6,7 +7,6 @@ import { BulletsStore } from './store/bullet.store';
 import { PowerUpsStore } from './store/power-up.store';
 import { ChatStore } from './store/chat.store';
 import { LatencyStore } from './store/latency.store';
-import { WaitingRoom } from './waiting-room/waiting-room';
 import { GameCanvas } from './game-canvas/game-canvas';
 
 const AMMO_BOOST_DURATION_MS = 10_000;
@@ -14,7 +14,7 @@ const INVULNERABILITY_DURATION_MS = 8_000;
 
 @Component({
   selector: 'app-root',
-  imports: [WaitingRoom, GameCanvas],
+  imports: [RouterOutlet, GameCanvas],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

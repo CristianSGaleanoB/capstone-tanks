@@ -69,6 +69,7 @@ builder.Services.AddHostedService<EmptyRoomCleanupBackgroundService>();
 builder.Services.AddScoped<IBenchmarkService, BenchmarkService>();
 builder.Services.AddScoped<IRedisCacheService, RedisCacheService>();
 builder.Services.AddScoped<IRankingCacheService, RankingCacheService>();
+builder.Services.AddScoped<IRankingService, RankingService>();
 builder.Services.AddScoped<ISessionCacheService, SessionCacheService>();
 
 var app = builder.Build();

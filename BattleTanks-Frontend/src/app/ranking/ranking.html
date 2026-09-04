@@ -1,0 +1,21 @@
+<div class="ranking-page">
+  <a routerLink="/">← Volver</a>
+  <h2>Ranking Global</h2>
+
+  @if (loading()) {
+    <p>Cargando...</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (entries().length === 0) {
+    <p>Todavía no hay puntajes registrados</p>
+  } @else {
+    <ol class="ranking-list">
+      @for (entry of entries(); track entry.playerId) {
+        <li>
+          <span class="name">{{ entry.playerName }}</span>
+          <span class="points">{{ entry.points }} pts</span>
+        </li>
+      }
+    </ol>
+  }
+</div>

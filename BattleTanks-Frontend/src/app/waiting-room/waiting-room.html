@@ -9,6 +9,10 @@
 
 @if (authed() && !joined()) {
   <div class="rooms-screen">
+    <nav class="page-nav">
+      <a routerLink="/profile">Mi Perfil</a>
+      <a routerLink="/ranking">Ranking</a>
+    </nav>
     <h2>Salas disponibles</h2>
 
     <div class="create-room">

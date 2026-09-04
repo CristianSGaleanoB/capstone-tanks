@@ -1,7 +1,0 @@
-<div class="battlefield">
-  @for (player of store.players(); track player.name) {
-    <div class="tank" [style.left.px]="player.x * 50" [style.top.px]="player.y * 50">
-      <span class="tank-label">{{ player.name[0] }}</span>
-    </div>
-  }
-</div>

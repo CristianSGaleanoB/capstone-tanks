@@ -1,0 +1,42 @@
+.ranking-page {
+  max-width: 400px;
+  margin: 2rem auto;
+  color: #eee;
+  font-family: 'Courier New', monospace;
+
+  a {
+    color: #ffcc00;
+    text-decoration: none;
+  }
+
+  h2 {
+    color: #ffcc00;
+  }
+}
+
+.ranking-list {
+  background: #1a1a1a;
+  border: 3px solid #555;
+  border-radius: 4px;
+  padding: 1rem 1.5rem;
+  margin-top: 1rem;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid #333;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .points {
+    color: #ffcc00;
+  }
+}
+
+.error {
+  color: #f44336;
+}
