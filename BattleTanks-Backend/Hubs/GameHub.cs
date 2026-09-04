@@ -39,6 +39,12 @@ public class GameHub(
 
         await Groups.AddToGroupAsync(Context.ConnectionId, roomGroup);
 
+        var player = await playerRepository.GetByUsernameAsync(playerName);
+        if (player is not null)
+        {
+            await roomService.JoinRoomAsync(roomId, player.Id);
+        }
+
         var tanks = gameRoomService.GetTanks(roomId);
         var destroyedBlocks = gameRoomService.GetDestroyedBlocks(roomId);
         var powerUps = gameRoomService.GetPowerUps(roomId);
@@ -109,6 +115,12 @@ public class GameHub(
         var roomGroup = RoomGroupName(roomId.Value);
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, roomGroup);
         await Clients.Group(roomGroup).SendCoreAsync("PlayerLeft", [playerName]);
+
+        var player = await playerRepository.GetByUsernameAsync(playerName);
+        if (player is not null)
+        {
+            await roomService.LeaveRoomAsync(roomId.Value, player.Id);
+        }
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)

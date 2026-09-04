@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   viewChild,
+  OnDestroy,
 } from '@angular/core';
 import { GameService } from '../game.service';
 import { GameStore } from '../store/game.store';
@@ -37,7 +38,7 @@ const POWER_UP_LABELS: Record<string, string> = {
   templateUrl: './game-canvas.html',
   styleUrl: './game-canvas.scss',
 })
-export class GameCanvas {
+export class GameCanvas implements OnDestroy {
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('gameCanvas');
   readonly store = inject(GameStore);
   readonly bulletsStore = inject(BulletsStore);
@@ -54,6 +55,15 @@ export class GameCanvas {
     effect(() => {
       this.draw();
     });
+  }
+
+  ngOnDestroy(): void {
+    this.leaveGame();
+  }
+
+  @HostListener('window:beforeunload')
+  onBeforeUnload(): void {
+    this.leaveGame();
   }
 
   leaveGame(): void {

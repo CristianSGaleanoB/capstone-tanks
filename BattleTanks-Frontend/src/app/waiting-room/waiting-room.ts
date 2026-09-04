@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, signal, inject, computed, effect } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  signal,
+  inject,
+  computed,
+  effect,
+  OnDestroy,
+  HostListener,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { KEYCLOAK_EVENT_SIGNAL } from 'keycloak-angular';
@@ -23,7 +32,7 @@ interface Benchmark {
   styleUrl: './waiting-room.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class WaitingRoom {
+export class WaitingRoom implements OnDestroy {
   private readonly gameService = inject(GameService);
   private readonly authService = inject(AuthService);
   private readonly roomService = inject(RoomService);
@@ -89,9 +98,9 @@ export class WaitingRoom {
     this.roomError.set(null);
 
     this.roomService.createRoom(this.newRoomMap().trim() || 'map-1').subscribe({
-      next: () => {
+      next: (room) => {
         this.recordBenchmark('POST /api/room', started);
-        this.loadRooms();
+        this.enterLiveGame(room.id);
       },
       error: (err: HttpErrorResponse) => {
         this.recordBenchmark('POST /api/room', started);
@@ -129,6 +138,19 @@ export class WaitingRoom {
       this.gameService.playerName.set(name);
       this.joined.set(true);
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this.joined()) {
+      this.leaveWaitingRoom();
+    }
+  }
+
+  @HostListener('window:beforeunload')
+  onBeforeUnload(): void {
+    if (this.joined()) {
+      this.leaveWaitingRoom();
+    }
   }
 
   leaveWaitingRoom(): void {

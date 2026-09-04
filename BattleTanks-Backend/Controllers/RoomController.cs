@@ -11,11 +11,16 @@ public class RoomController : ControllerBase
 {
     private readonly RoomService _roomService;
     private readonly PlayerProvisioningService _playerProvisioningService;
+    private readonly IGameRoomService _gameRoomService;
 
-    public RoomController(RoomService roomService, PlayerProvisioningService playerProvisioningService)
+    public RoomController(
+        RoomService roomService,
+        PlayerProvisioningService playerProvisioningService,
+        IGameRoomService gameRoomService)
     {
         _roomService = roomService;
         _playerProvisioningService = playerProvisioningService;
+        _gameRoomService = gameRoomService;
     }
 
     [HttpGet]
@@ -58,6 +63,7 @@ public class RoomController : ControllerBase
     {
         var player = await GetOrCreateCurrentPlayerAsync();
         await _roomService.LeaveRoomAsync(id, player.Id);
+        _gameRoomService.LeaveRoom(id, player.Username);
         return NoContent();
     }
 

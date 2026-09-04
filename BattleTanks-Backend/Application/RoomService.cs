@@ -5,12 +5,35 @@ namespace BattleTanks_Backend.Application;
 public class RoomService
 {
     private static readonly SemaphoreSlim LifecycleLock = new(1, 1);
-    private static readonly TimeSpan EmptyRoomLifetime = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan EmptyRoomLifetime = TimeSpan.FromMinutes(3);
     private readonly IGameSessionRepository _sessionRepository;
 
     public RoomService(IGameSessionRepository sessionRepository)
     {
         _sessionRepository = sessionRepository;
+    }
+
+    public async Task ReconcileStartupSessionsAsync()
+    {
+        await LifecycleLock.WaitAsync();
+        try
+        {
+            var rooms = await _sessionRepository.GetAllAsync();
+            foreach (var room in rooms)
+            {
+                if (room.Players.Count > 0)
+                {
+                    room.Players.Clear();
+                    room.EmptySince = DateTime.UtcNow;
+                    room.Status = GameSessionStatus.Waiting;
+                }
+            }
+            await _sessionRepository.SaveChangesAsync();
+        }
+        finally
+        {
+            LifecycleLock.Release();
+        }
     }
 
     public async Task<List<GameSession>> ListRoomsAsync()

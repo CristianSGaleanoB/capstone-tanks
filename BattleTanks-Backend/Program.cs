@@ -89,4 +89,10 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHub<BattleTanks_Backend.Hubs.GameHub>("/gamehub");
 
+using (var scope = app.Services.CreateScope())
+{
+    var roomService = scope.ServiceProvider.GetRequiredService<RoomService>();
+    await roomService.ReconcileStartupSessionsAsync();
+}
+
 app.Run();
