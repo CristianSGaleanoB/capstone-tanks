@@ -10,9 +10,13 @@ public class GameHub(
     RoomService roomService,
     IRoomEventHistory eventHistory) : Hub
 {
+    // connectionId -> playerName / roomId
     private static readonly ConcurrentDictionary<string, string> ConnectionToPlayer = new();
     private static readonly ConcurrentDictionary<string, int> ConnectionToRoomId = new();
-    private static readonly ConcurrentDictionary<string, List<string>> RoomJoinOrder = new();
+
+    // playerName -> connectionId  (so we can evict the previous connection on reconnect)
+    private static readonly ConcurrentDictionary<string, string> PlayerToConnection = new();
+
     private static readonly object RoomOrderLock = new();
 
     public static string RoomGroupName(int roomId) => $"room-{roomId}";
@@ -21,15 +25,19 @@ public class GameHub(
     {
         var roomGroup = RoomGroupName(roomId);
 
+        // If this player already has a different active connection, evict it.
+        // This handles the refresh/new-tab scenario without blocking the new join.
         lock (RoomOrderLock)
         {
-            var order = RoomJoinOrder.GetOrAdd(roomGroup, _ => new List<string>());
-            if (order.Contains(playerName))
+            if (PlayerToConnection.TryGetValue(playerName, out var oldConn) &&
+                oldConn != Context.ConnectionId)
             {
-                return false;
+                // Clean up the stale connection maps
+                ConnectionToPlayer.TryRemove(oldConn, out _);
+                ConnectionToRoomId.TryRemove(oldConn, out _);
             }
 
-            order.Add(playerName);
+            PlayerToConnection[playerName] = Context.ConnectionId;
         }
 
         ConnectionToPlayer[Context.ConnectionId] = playerName;
@@ -149,13 +157,13 @@ public class GameHub(
             return (null, null);
         }
 
-        var roomGroup = RoomGroupName(roomId);
-
+        // Remove from reverse lookup only if this connection is still current
         lock (RoomOrderLock)
         {
-            if (RoomJoinOrder.TryGetValue(roomGroup, out var order))
+            if (PlayerToConnection.TryGetValue(playerName, out var currentConn) &&
+                currentConn == connectionId)
             {
-                order.Remove(playerName);
+                PlayerToConnection.TryRemove(playerName, out _);
             }
         }
 
