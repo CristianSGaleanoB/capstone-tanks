@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><title>MQTT Load Test - Battle Tanks (LAB-9 Activity 3)</title>
+<style>
+body{font-family:sans-serif;padding:24px;background:#111;color:#eee}
+h1{color:#7dd3fc}h2{color:#fbbf24;margin-top:32px}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+th,td{border:1px solid #333;padding:8px 12px;text-align:left}
+th{background:#1e293b}
+tr:nth-child(even){background:#1a1a1a}
+.pass{color:#4ade80;font-weight:bold}
+.fail{color:#f87171;font-weight:bold}
+</style></head><body>
+<h1>MQTT Load Test - Battle Tanks (LAB-9 Activity 3)</h1>
+<p>Checks passed: <b>100.00%</b> (14041 / 14041)</p>
+<h2>Thresholds</h2>
+<table><tr><th>Metric</th><th>Expression</th><th>Result</th></tr><tr><td>mqtt_message_latency</td><td>p(95)<150</td><td class="fail">FAIL</td></tr></table>
+<h2>Trend metrics (ms)</h2>
+<table><tr><th>Metric</th><th>avg</th><th>min</th><th>med</th><th>p90</th><th>p95</th><th>max</th></tr>
+<tr><td>http_req_duration{expected_response:true}</td><td>40.25</td><td>4.03</td><td>33.56</td><td>63.07</td><td>80.19</td><td>1074.87</td></tr><tr><td>iteration_duration</td><td>555.51</td><td>7.33</td><td>520.20</td><td>814.69</td><td>1014.36</td><td>2786.72</td></tr><tr><td>http_req_duration</td><td>40.25</td><td>4.03</td><td>33.56</td><td>63.07</td><td>80.19</td><td>1074.87</td></tr><tr><td>http_req_connecting</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>21.69</td></tr><tr><td>http_req_blocked</td><td>0.02</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>124.38</td></tr><tr><td>http_req_tls_handshaking</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td></tr><tr><td>mqtt_message_latency</td><td>50.50</td><td>0.00</td><td>0.00</td><td>71.00</td><td>477.00</td><td>2776.00</td></tr><tr><td>http_req_sending</td><td>0.32</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.55</td><td>198.02</td></tr><tr><td>http_req_waiting</td><td>38.25</td><td>4.03</td><td>32.72</td><td>59.28</td><td>73.72</td><td>1074.87</td></tr><tr><td>http_req_receiving</td><td>1.68</td><td>0.00</td><td>0.00</td><td>1.01</td><td>6.24</td><td>943.90</td></tr>
+</table>
+<h2>Counters</h2>
+<table><tr><th>Metric</th><th>count</th><th>rate/s</th></tr>
+<tr><td>mqtt_messages_sent</td><td>140410</td><td>668.44</td></tr><tr><td>mqtt_calls</td><td>4976146</td><td>23689.48</td></tr><tr><td>mqtt_messages_received</td><td>9502859</td><td>45239.38</td></tr><tr><td>data_received</td><td>510886498</td><td>2432130.15</td></tr><tr><td>mqtt_messages_published</td><td>140410</td><td>668.44</td></tr><tr><td>iterations</td><td>14068</td><td>66.97</td></tr><tr><td>http_reqs</td><td>154451</td><td>735.28</td></tr><tr><td>data_sent</td><td>61166666</td><td>291190.50</td></tr>
+</table>
+</body></html>

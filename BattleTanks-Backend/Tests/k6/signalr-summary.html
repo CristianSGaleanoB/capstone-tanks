@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><title>SignalR Load Test - Battle Tanks (LAB-9 Activity 3)</title>
+<style>
+body{font-family:sans-serif;padding:24px;background:#111;color:#eee}
+h1{color:#7dd3fc}h2{color:#fbbf24;margin-top:32px}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+th,td{border:1px solid #333;padding:8px 12px;text-align:left}
+th{background:#1e293b}
+tr:nth-child(even){background:#1a1a1a}
+.pass{color:#4ade80;font-weight:bold}
+.fail{color:#f87171;font-weight:bold}
+</style></head><body>
+<h1>SignalR Load Test - Battle Tanks (LAB-9 Activity 3)</h1>
+<p>Checks passed: <b>100.00%</b> (2566 / 2566)</p>
+<h2>Thresholds</h2>
+<table><tr><th>Metric</th><th>Expression</th><th>Result</th></tr><tr><td>signalr_message_latency</td><td>p(95)<200</td><td class="pass">PASS</td></tr></table>
+<h2>Trend metrics (ms)</h2>
+<table><tr><th>Metric</th><th>avg</th><th>min</th><th>med</th><th>p90</th><th>p95</th><th>max</th></tr>
+<tr><td>http_req_duration{expected_response:true}</td><td>5.48</td><td>0.00</td><td>4.18</td><td>6.23</td><td>7.42</td><td>490.96</td></tr><tr><td>http_req_duration</td><td>5.48</td><td>0.00</td><td>4.18</td><td>6.23</td><td>7.42</td><td>490.96</td></tr><tr><td>ws_session_duration</td><td>2473.54</td><td>2442.72</td><td>2456.84</td><td>2501.20</td><td>2542.11</td><td>2971.67</td></tr><tr><td>signalr_message_latency</td><td>0.21</td><td>0.00</td><td>0.00</td><td>0.00</td><td>2.00</td><td>99.00</td></tr><tr><td>http_req_receiving</td><td>0.04</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.52</td><td>2.63</td></tr><tr><td>iteration_duration</td><td>2474.82</td><td>2443.28</td><td>2457.42</td><td>2503.13</td><td>2556.28</td><td>2972.19</td></tr><tr><td>http_req_sending</td><td>0.01</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>2.02</td></tr><tr><td>http_req_waiting</td><td>5.43</td><td>0.00</td><td>4.14</td><td>6.17</td><td>7.30</td><td>490.96</td></tr><tr><td>http_req_blocked</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>13.87</td></tr><tr><td>http_req_connecting</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.60</td></tr><tr><td>http_req_tls_handshaking</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td></tr><tr><td>ws_connecting</td><td>0.91</td><td>0.00</td><td>0.56</td><td>1.17</td><td>1.43</td><td>172.23</td></tr>
+</table>
+<h2>Counters</h2>
+<table><tr><th>Metric</th><th>count</th><th>rate/s</th></tr>
+<tr><td>iterations</td><td>1283</td><td>6.10</td></tr><tr><td>data_received</td><td>41503004</td><td>197329.19</td></tr><tr><td>ws_msgs_received</td><td>226326</td><td>1076.08</td></tr><tr><td>ws_msgs_sent</td><td>16679</td><td>79.30</td></tr><tr><td>data_sent</td><td>5459005</td><td>25955.25</td></tr><tr><td>http_reqs</td><td>15396</td><td>73.20</td></tr><tr><td>signalr_messages_sent</td><td>12830</td><td>61.00</td></tr><tr><td>ws_sessions</td><td>1283</td><td>6.10</td></tr>
+</table>
+</body></html>

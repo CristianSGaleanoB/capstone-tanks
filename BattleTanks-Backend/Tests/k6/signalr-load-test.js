@@ -188,3 +188,67 @@ export default function () {
 
   check(res, { 'signalr ws status 101': (r) => r && r.status === 101 });
 }
+
+export function handleSummary(data) {
+  return { 'summary.html': buildHtmlReport(data, 'SignalR Load Test - Battle Tanks (LAB-9 Activity 3)') };
+}
+
+function metricRow(name, m) {
+  const v = m.values || {};
+  const fmt = (x) => (x === undefined ? '-' : typeof x === 'number' ? x.toFixed(2) : x);
+  return `<tr><td>${name}</td><td>${fmt(v.avg)}</td><td>${fmt(v.min)}</td><td>${fmt(v.med)}</td><td>${fmt(v['p(90)'])}</td><td>${fmt(v['p(95)'])}</td><td>${fmt(v.max)}</td></tr>`;
+}
+
+function buildHtmlReport(data, title) {
+  const m = data.metrics;
+  const checksRate = m.checks ? (m.checks.values.rate * 100).toFixed(2) : '-';
+  const thresholdRows = Object.entries(m)
+    .filter(([, v]) => v.thresholds)
+    .map(([name, v]) =>
+      Object.entries(v.thresholds)
+        .map(
+          ([expr, t]) =>
+            `<tr><td>${name}</td><td>${expr}</td><td class="${t.ok ? 'pass' : 'fail'}">${t.ok ? 'PASS' : 'FAIL'}</td></tr>`
+        )
+        .join('')
+    )
+    .join('');
+
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
+<style>
+body{font-family:sans-serif;padding:24px;background:#111;color:#eee}
+h1{color:#7dd3fc}h2{color:#fbbf24;margin-top:32px}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+th,td{border:1px solid #333;padding:8px 12px;text-align:left}
+th{background:#1e293b}
+tr:nth-child(even){background:#1a1a1a}
+.pass{color:#4ade80;font-weight:bold}
+.fail{color:#f87171;font-weight:bold}
+</style></head><body>
+<h1>${title}</h1>
+<p>Checks passed: <b>${checksRate}%</b> (${m.checks ? m.checks.values.passes : '-'} / ${
+    m.checks ? m.checks.values.passes + m.checks.values.fails : '-'
+  })</p>
+<h2>Thresholds</h2>
+<table><tr><th>Metric</th><th>Expression</th><th>Result</th></tr>${thresholdRows}</table>
+<h2>Trend metrics (ms)</h2>
+<table><tr><th>Metric</th><th>avg</th><th>min</th><th>med</th><th>p90</th><th>p95</th><th>max</th></tr>
+${Object.entries(m)
+  .filter(([, v]) => v.type === 'trend')
+  .map(([name, v]) => metricRow(name, v))
+  .join('')}
+</table>
+<h2>Counters</h2>
+<table><tr><th>Metric</th><th>count</th><th>rate/s</th></tr>
+${Object.entries(m)
+  .filter(([, v]) => v.type === 'counter')
+  .map(
+    ([name, v]) =>
+      `<tr><td>${name}</td><td>${v.values.count}</td><td>${
+        v.values.rate !== undefined ? v.values.rate.toFixed(2) : '-'
+      }</td></tr>`
+  )
+  .join('')}
+</table>
+</body></html>`;
+}
