@@ -1,21 +1,52 @@
-<div class="ranking-page">
-  <a routerLink="/">← Volver</a>
-  <h2>Ranking Global</h2>
+<div class="arcade-page-container">
+  <div class="arcade-card-wrapper">
+    <div class="card-top-nav">
+      <a routerLink="/" class="btn-arcade btn-sm">
+        <span>◀ RETURN TO LOBBY</span>
+      </a>
+    </div>
 
-  @if (loading()) {
-    <p>Cargando...</p>
-  } @else if (error()) {
-    <p class="error">{{ error() }}</p>
-  } @else if (entries().length === 0) {
-    <p>Todavía no hay puntajes registrados</p>
-  } @else {
-    <ol class="ranking-list">
-      @for (entry of entries(); track entry.playerId) {
-        <li>
-          <span class="name">{{ entry.playerName }}</span>
-          <span class="points">{{ entry.points }} pts</span>
-        </li>
+    <header class="arcade-page-header">
+      <div class="header-icon">🏆</div>
+      <h1 class="header-title">HALL OF FAME</h1>
+      <p class="header-subtitle">GLOBAL TANK COMMANDER LEADERBOARD</p>
+    </header>
+
+    <div class="leaderboard-cabinet">
+      @if (loading()) {
+        <div class="state-message">
+          <span class="blink">FETCHING LEADERBOARD DATA...</span>
+        </div>
+      } @else if (error()) {
+        <div class="arcade-alert-error">
+          <span>⚠ {{ error() }}</span>
+        </div>
+      } @else if (entries().length === 0) {
+        <div class="state-message">
+          <p>NO HIGH SCORES RECORDED YET.</p>
+          <p class="sub">ENGAGE IN BATTLE TO CLAIM RANK #1.</p>
+        </div>
+      } @else {
+        <ol class="leaderboard-table">
+          <li class="table-header">
+            <span class="col-rank">RANK</span>
+            <span class="col-pilot">COMMANDER</span>
+            <span class="col-score">HIGH SCORE</span>
+          </li>
+          @for (entry of entries(); track entry.playerId; let i = $index) {
+            <li class="table-row" [class.rank-gold]="i === 0" [class.rank-silver]="i === 1" [class.rank-bronze]="i === 2">
+              <span class="col-rank">
+                @if (i === 0) { 🥇 1ST }
+                @else if (i === 1) { 🥈 2ND }
+                @else if (i === 2) { 🥉 3RD }
+                @else { #{{ i + 1 }} }
+              </span>
+              <span class="col-pilot">{{ entry.playerName }}</span>
+              <span class="col-score">{{ entry.points }} PTS</span>
+            </li>
+          }
+        </ol>
       }
-    </ol>
-  }
+    </div>
+  </div>
 </div>

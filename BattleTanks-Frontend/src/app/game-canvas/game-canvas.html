@@ -1,51 +1,100 @@
-<div class="game-toolbar">
-  <button (click)="leaveGame()">Salir de la partida</button>
-  <span class="latency">Latencia: {{ latencyStore.averageMs() }} ms</span>
-  <span class="latency"
-    >MQTT: {{ mqttPowerUpEventsStore.connectionState() }} ·
-    {{ mqttPowerUpEventsStore.averageDeliveryLatencyMs() }} ms</span
-  >
-</div>
+<div class="battlefield-screen">
+  <!-- Top Command Toolbar -->
+  <header class="battlefield-toolbar">
+    <div class="toolbar-brand">
+      <span class="arcade-badge">ARCADE ZONE</span>
+      <h2 class="zone-title">BOWSER'S CITADEL: SECTOR {{ gameService.getCurrentRoomId() ?? 1 }}</h2>
+    </div>
 
-<canvas #gameCanvas width="800" height="600"></canvas>
-
-<aside class="hud">
-  @for (player of store.players(); track player.name) {
-    <app-tank-hud [player]="player" />
-  }
-</aside>
-
-<section class="chat-overlay">
-  <h4>Chat</h4>
-  <div class="messages">
-    @for (msg of chatStore.messages(); track $index) {
-      <div class="msg">
-        <strong>{{ msg.playerName }}:</strong> {{ msg.message }}
+    <div class="toolbar-telemetry">
+      <div class="telemetry-pill">
+        <span class="pill-dot" [class.fast]="latencyStore.averageMs() < 50"></span>
+        <span class="pill-label">SIGNALR:</span>
+        <strong class="pill-val">{{ latencyStore.averageMs() }}ms</strong>
       </div>
-    } @empty {
-      <p class="empty">No messages yet</p>
-    }
-  </div>
-  <div class="chat-input">
-    <input
-      type="text"
-      maxlength="500"
-      placeholder="Type a message..."
-      aria-label="Chat message"
-      [value]="chatMessage()"
-      #chatInput
-      (input)="chatMessage.set(chatInput.value)"
-      (keydown.enter)="sendMessage()"
-    />
-    <button (click)="sendMessage()" [disabled]="!chatMessage().trim()">Send</button>
-  </div>
-</section>
+      <div class="telemetry-pill">
+        <span class="pill-dot mqtt" [class.connected]="mqttPowerUpEventsStore.connectionState() === 'connected'"></span>
+        <span class="pill-label">MQTT:</span>
+        <strong class="pill-val">{{ mqttPowerUpEventsStore.connectionState() | uppercase }}</strong>
+      </div>
+    </div>
 
-<section class="mqtt-feed">
-  <h4>Eventos confirmados (MQTT, solo informativo)</h4>
-  @for (event of mqttPowerUpEventsStore.events(); track event.eventId) {
-    <p>{{ describeMqttEvent(event) }} · {{ event.deliveryLatencyMs }} ms</p>
-  } @empty {
-    <p class="empty">Esperando eventos confirmados...</p>
-  }
-</section>
+    <div class="toolbar-actions">
+      <button class="btn-arcade btn-danger btn-sm" (click)="leaveGame()">
+        <span>✖ RETREAT</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Combat Arena -->
+  <div class="battlefield-arena">
+    <!-- Center Canvas Cabinet Frame -->
+    <main class="arcade-monitor-bezel">
+      <div class="monitor-glass">
+        <canvas #gameCanvas width="800" height="600" class="combat-canvas"></canvas>
+      </div>
+      <div class="monitor-controls-hint">
+        <span>🎮 CONTROLS: W, A, S, D / ARROWS: MOVE · SPACE: FIRE TANK CANNON</span>
+      </div>
+    </main>
+
+    <!-- Right Sidebar: HUD & Comms -->
+    <aside class="tactical-sidebar">
+      <!-- Player Squadron HUD -->
+      <section class="squadron-hud-panel">
+        <h3 class="panel-tag">SQUADRON STATUS</h3>
+        <div class="hud-roster">
+          @for (player of store.players(); track player.name) {
+            <app-tank-hud [player]="player" />
+          }
+        </div>
+      </section>
+
+      <!-- Combat Comms Overlay -->
+      <section class="combat-comms-panel">
+        <h3 class="panel-tag">COMBAT RADIO</h3>
+        <div class="comms-messages" aria-live="polite">
+          @for (msg of chatStore.messages(); track $index) {
+            <div class="msg-line">
+              <strong class="msg-author">{{ msg.playerName }}:</strong>
+              <span class="msg-body">{{ msg.message }}</span>
+            </div>
+          } @empty {
+            <p class="empty-feed">Channel clear. Transmit battle intelligence.</p>
+          }
+        </div>
+        <div class="comms-bar">
+          <input
+            type="text"
+            class="input-arcade input-sm"
+            maxlength="500"
+            placeholder="Radio transmission..."
+            aria-label="Combat message"
+            [value]="chatMessage()"
+            #chatInput
+            (input)="chatMessage.set(chatInput.value)"
+            (keydown.enter)="sendMessage()"
+          />
+          <button class="btn-arcade btn-cyan btn-sm" (click)="sendMessage()" [disabled]="!chatMessage().trim()">
+            <span>TX</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- MQTT Telemetry Feed -->
+      <section class="mqtt-telemetry-feed">
+        <h3 class="panel-tag">MQTT CONFIRMED TELEMETRY</h3>
+        <div class="telemetry-log">
+          @for (event of mqttPowerUpEventsStore.events(); track event.eventId) {
+            <div class="telemetry-line">
+              <span class="telemetry-text">{{ describeMqttEvent(event) }}</span>
+              <span class="telemetry-latency">{{ event.deliveryLatencyMs }}ms</span>
+            </div>
+          } @empty {
+            <p class="empty-feed">Awaiting telemetry packets...</p>
+          }
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>

@@ -1,42 +1,151 @@
-.ranking-page {
-  max-width: 400px;
-  margin: 2rem auto;
-  color: #eee;
-  font-family: 'Courier New', monospace;
+.arcade-page-container {
+  max-width: 720px;
+  margin: 2.5rem auto;
+  padding: 0 1.5rem;
 
-  a {
-    color: #ffcc00;
-    text-decoration: none;
-  }
+  .arcade-card-wrapper {
+    background: var(--bg-card);
+    border: 3px solid var(--steel-border);
+    border-radius: 8px;
+    padding: 2rem;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6), 0 0 15px rgba(255, 110, 0, 0.15);
 
-  h2 {
-    color: #ffcc00;
-  }
-}
+    .card-top-nav {
+      margin-bottom: 1.5rem;
 
-.ranking-list {
-  background: #1a1a1a;
-  border: 3px solid #555;
-  border-radius: 4px;
-  padding: 1rem 1.5rem;
-  margin-top: 1rem;
+      .btn-sm {
+        font-size: 0.62rem;
+        padding: 0.5rem 0.9rem;
+      }
+    }
 
-  li {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.4rem 0;
-    border-bottom: 1px solid #333;
+    .arcade-page-header {
+      text-align: center;
+      margin-bottom: 2rem;
 
-    &:last-child {
-      border-bottom: none;
+      .header-icon {
+        font-size: 2.8rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .header-title {
+        font-family: var(--font-arcade);
+        font-size: 1.6rem;
+        color: var(--neon-fire-amber);
+        text-shadow: 0 0 15px rgba(255, 183, 3, 0.6);
+        margin-bottom: 0.5rem;
+      }
+
+      .header-subtitle {
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        letter-spacing: 0.1em;
+      }
+    }
+
+    .leaderboard-cabinet {
+      background: var(--bg-surface);
+      border: 2px solid var(--steel-border);
+      border-radius: 6px;
+      overflow: hidden;
+
+      .state-message {
+        font-family: var(--font-arcade);
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-align: center;
+        padding: 3rem 1rem;
+
+        .sub {
+          font-family: var(--font-mono);
+          margin-top: 0.5rem;
+          color: var(--text-dim);
+        }
+      }
+
+      .arcade-alert-error {
+        background: rgba(255, 51, 31, 0.15);
+        border: 1px solid var(--neon-fire-red);
+        color: #ff857a;
+        padding: 1rem;
+        text-align: center;
+      }
+
+      .leaderboard-table {
+        list-style: none;
+
+        .table-header {
+          display: grid;
+          grid-template-columns: 90px 1fr 140px;
+          background: rgba(255, 255, 255, 0.04);
+          border-bottom: 2px solid var(--steel-border);
+          padding: 0.75rem 1rem;
+          font-family: var(--font-arcade);
+          font-size: 0.65rem;
+          color: var(--text-muted);
+        }
+
+        .table-row {
+          display: grid;
+          grid-template-columns: 90px 1fr 140px;
+          align-items: center;
+          padding: 0.85rem 1rem;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+          font-family: var(--font-hud);
+          font-size: 0.95rem;
+          transition: background 0.15s ease;
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.03);
+          }
+
+          .col-rank {
+            font-family: var(--font-arcade);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+          }
+
+          .col-pilot {
+            font-weight: 600;
+            color: var(--text-white);
+          }
+
+          .col-score {
+            font-family: var(--font-arcade);
+            font-size: 0.72rem;
+            color: var(--neon-cyan);
+            text-align: right;
+          }
+
+          &.rank-gold {
+            background: rgba(255, 183, 3, 0.08);
+            border-left: 4px solid var(--neon-fire-amber);
+
+            .col-rank { color: var(--neon-fire-amber); }
+            .col-pilot { color: var(--neon-fire-amber); font-weight: 700; }
+            .col-score { color: var(--neon-fire-amber); }
+          }
+
+          &.rank-silver {
+            background: rgba(200, 210, 230, 0.05);
+            border-left: 4px solid #ced4da;
+
+            .col-rank { color: #ced4da; }
+            .col-pilot { color: #ffffff; }
+            .col-score { color: #ced4da; }
+          }
+
+          &.rank-bronze {
+            background: rgba(205, 127, 50, 0.05);
+            border-left: 4px solid #cd7f32;
+
+            .col-rank { color: #cd7f32; }
+            .col-pilot { color: #ffffff; }
+            .col-score { color: #cd7f32; }
+          }
+        }
+      }
     }
   }
-
-  .points {
-    color: #ffcc00;
-  }
-}
-
-.error {
-  color: #f44336;
 }

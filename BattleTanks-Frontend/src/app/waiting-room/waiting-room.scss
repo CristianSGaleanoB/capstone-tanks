@@ -1,277 +1,673 @@
-.join-screen {
+/* =========================================================
+   BOWSER'S CITADEL ARCADE WAITING ROOM & LOBBY STYLES
+   ========================================================= */
+
+/* --- Screen 1: Unauthenticated Arcade Cabinet Marquee --- */
+.arcade-intro {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 80vh;
+  min-height: 85vh;
+  padding: 2rem;
+  text-align: center;
 
-  h2 {
-    font-size: 2rem;
-    margin-bottom: 1rem;
-  }
+  .cabinet-marquee {
+    background: linear-gradient(180deg, #1b1e2e 0%, #0d0f17 100%);
+    border: 4px solid var(--neon-fire-orange);
+    border-radius: 8px;
+    padding: 2.5rem 3.5rem;
+    box-shadow: 0 0 30px rgba(255, 75, 0, 0.4), inset 0 0 25px rgba(255, 110, 0, 0.2);
+    margin-bottom: 2.5rem;
+    position: relative;
 
-  .join-form {
-    display: flex;
-    gap: 0.5rem;
-
-    input {
-      padding: 0.6rem 1rem;
-      border: 2px solid #4caf50;
-      border-radius: 6px;
-      font-size: 1rem;
-      width: 250px;
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 10%;
+      width: 80%;
+      height: 2px;
+      background: var(--neon-fire-amber);
+      box-shadow: 0 0 10px var(--neon-fire-amber);
     }
 
-    button {
-      padding: 0.6rem 1.5rem;
-      background: #4caf50;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      font-size: 1rem;
-      cursor: pointer;
+    .marquee-tag {
+      font-family: var(--font-arcade);
+      font-size: 0.75rem;
+      color: var(--neon-fire-amber);
+      letter-spacing: 0.2em;
+      margin-bottom: 1rem;
+    }
 
-      &:hover {
-        background: #388e3c;
+    .marquee-title {
+      font-family: var(--font-arcade);
+      font-size: 2.6rem;
+      color: #fff;
+      text-shadow: 
+        3px 3px 0px #d00000,
+        6px 6px 0px #6a040f,
+        0 0 20px rgba(255, 84, 0, 0.8);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.8rem;
+    }
+
+    .marquee-subtitle {
+      font-family: var(--font-hud);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+  }
+
+  .tank-showcase {
+    margin-bottom: 2rem;
+
+    .pixel-tank-graphic {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 1.5rem;
+      position: relative;
+      background: #e85d04;
+      border: 3px solid #ffba08;
+      box-shadow: 0 0 15px rgba(255, 110, 0, 0.5);
+
+      .tank-turret {
+        position: absolute;
+        top: -14px;
+        left: 26px;
+        width: 8px;
+        height: 18px;
+        background: #ffba08;
+        border: 2px solid #6a040f;
+      }
+
+      .tank-treads {
+        position: absolute;
+        width: 10px;
+        height: 66px;
+        background: #33384f;
+        top: -6px;
+
+        &.left { left: -12px; border-right: 2px solid #5b6491; }
+        &.right { right: -12px; border-left: 2px solid #5b6491; }
       }
     }
-  }
-}
 
-.error {
-  color: #f44336;
-  font-size: 0.9rem;
-  margin-top: 0.5rem;
-}
-
-.rooms-screen {
-  max-width: 600px;
-  margin: 2rem auto;
-  padding: 1rem;
-  color: #e0e0e0;
-
-  h2 {
-    text-align: center;
-  }
-
-  .create-room {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-
-    input {
-      flex: 1;
-      padding: 0.5rem;
-      border: 1px solid #333;
-      border-radius: 4px;
-      background: #16213e;
-      color: #e0e0e0;
-    }
-
-    button {
-      padding: 0.5rem 1rem;
-      background: #4caf50;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
+    .coin-prompt {
+      font-family: var(--font-arcade);
+      font-size: 0.85rem;
+      color: var(--neon-fire-amber);
+      letter-spacing: 0.1em;
     }
   }
 
-  .room-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
+  .auth-action {
+    margin-bottom: 3rem;
+
+    .btn-fire-glow {
+      font-size: 0.85rem;
+      padding: 1.2rem 2.5rem;
+      animation: lava-pulse 2s infinite ease-in-out;
+    }
   }
 
-  .room-card {
-    background: #1a1a2e;
-    padding: 0.75rem 1rem;
-    border-radius: 6px;
+  .arcade-footer-spec {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+
+    span {
+      color: var(--text-muted);
+    }
+  }
+}
+
+/* --- Screen 2: Authenticated Lobby / Sector Browser --- */
+.citadel-lobby {
+  max-width: 1100px;
+  margin: 1.5rem auto;
+  padding: 0 1.5rem;
+
+  /* Top Commander Header */
+  .lobby-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    background: var(--bg-card);
+    border: 2px solid var(--steel-border);
+    border-radius: 6px;
+    padding: 0.85rem 1.4rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 
-    .room-status {
-      color: #ff9800;
-      font-size: 0.8rem;
-      margin-left: 0.5rem;
+    .commander-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+
+      .status-indicator.online {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--neon-green);
+        box-shadow: var(--glow-green);
+      }
+
+      .commander-label {
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      .commander-name {
+        font-family: var(--font-hud);
+        font-size: 1.1rem;
+        color: var(--neon-fire-amber);
+        letter-spacing: 0.05em;
+      }
     }
 
-    button {
-      padding: 0.4rem 0.8rem;
-      background: #4caf50;
-      color: white;
-      border: none;
+    .arcade-nav {
+      display: flex;
+      gap: 1rem;
+
+      .nav-link {
+        font-family: var(--font-arcade);
+        font-size: 0.65rem;
+        color: var(--text-main);
+        text-decoration: none;
+        padding: 0.5rem 0.9rem;
+        background: var(--bg-surface);
+        border: 1px solid var(--steel-border);
+        border-radius: 4px;
+        transition: all 0.15s ease;
+
+        &:hover {
+          color: var(--neon-cyan);
+          border-color: var(--neon-cyan);
+          box-shadow: var(--glow-cyan);
+          transform: translateY(-2px);
+        }
+      }
+    }
+  }
+
+  /* Section Title Helper */
+  .arcade-section-title {
+    font-family: var(--font-arcade);
+    font-size: 0.95rem;
+    color: var(--text-white);
+    letter-spacing: 0.05em;
+  }
+
+  /* Mission Deploy Panel */
+  .mission-deploy-panel {
+    background: var(--bg-card);
+    border: 2px solid var(--steel-border);
+    border-left: 5px solid var(--neon-fire-orange);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+
+      .panel-tag {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--neon-fire-orange);
+        background: rgba(255, 111, 0, 0.15);
+        padding: 0.2rem 0.6rem;
+        border-radius: 3px;
+        border: 1px solid rgba(255, 111, 0, 0.3);
+      }
+    }
+
+    .deploy-controls {
+      display: flex;
+      gap: 1rem;
+
+      .input-wrapper {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        background: var(--bg-surface);
+        border: 2px solid var(--steel-border);
+        border-radius: 4px;
+
+        .input-prefix {
+          font-family: var(--font-mono);
+          font-size: 0.85rem;
+          color: var(--neon-fire-amber);
+          padding: 0 0.8rem;
+          user-select: none;
+        }
+
+        .input-arcade {
+          border: none;
+          background: transparent;
+          flex: 1;
+          padding-left: 0;
+
+          &:focus {
+            box-shadow: none;
+          }
+        }
+      }
+    }
+
+    .arcade-alert-error {
+      margin-top: 1rem;
+      background: rgba(255, 51, 31, 0.15);
+      border: 1px solid var(--neon-fire-red);
+      color: #ff857a;
+      font-family: var(--font-hud);
+      padding: 0.6rem 1rem;
       border-radius: 4px;
-      cursor: pointer;
-    }
-  }
-
-  .benchmarks {
-    background: #16213e;
-    padding: 0.75rem 1rem;
-    border-radius: 6px;
-    font-size: 0.8rem;
-    color: #999;
-    margin-bottom: 1rem;
-
-    h4 {
-      margin: 0 0 0.5rem;
-      color: #ccc;
-    }
-
-    p {
-      margin: 0.2rem 0;
-    }
-  }
-}
-
-.lobby {
-  display: grid;
-  grid-template-columns: 300px 1fr;
-  gap: 1.5rem;
-  height: calc(100vh - 2rem);
-  padding: 1rem;
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-.player-list {
-  background: #1a1a2e;
-  padding: 1rem;
-  border-radius: 8px;
-
-  .leave-button {
-    width: 100%;
-    background: #a11;
-    color: #fff;
-    border: none;
-    border-radius: 4px;
-    padding: 0.4rem 0.9rem;
-    cursor: pointer;
-    margin-bottom: 0.75rem;
-
-    &:hover {
-      background: #c22;
-    }
-  }
-
-  h3 {
-    color: #e0e0e0;
-    margin: 0 0 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid #333;
-  }
-
-  .player {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.5rem 0;
-    color: #e0e0e0;
-
-    .indicator {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #4caf50;
-      display: inline-block;
-    }
-  }
-
-  .empty {
-    color: #666;
-    text-align: center;
-    padding: 1rem;
-  }
-
-  .ready {
-    margin-top: 1rem;
-    color: #4caf50;
-    font-weight: bold;
-    text-align: center;
-  }
-
-  .waiting {
-    margin-top: 1rem;
-    color: #ff9800;
-    text-align: center;
-    font-size: 0.9rem;
-  }
-}
-
-.chat {
-  display: flex;
-  flex-direction: column;
-  background: #1a1a2e;
-  padding: 1rem;
-  border-radius: 8px;
-
-  h3 {
-    color: #e0e0e0;
-    margin: 0 0 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid #333;
-  }
-
-  .messages {
-    flex: 1;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    padding: 0.5rem;
-    background: #16213e;
-    border-radius: 6px;
-    margin-bottom: 0.5rem;
-
-    .msg {
-      color: #e0e0e0;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
       font-size: 0.9rem;
-
-      strong {
-        color: #4caf50;
-      }
-    }
-
-    .empty {
-      color: #666;
-      text-align: center;
-      padding: 2rem;
     }
   }
 
-  .chat-input {
-    display: flex;
-    gap: 0.5rem;
+  /* Active Sectors Panel & Grid */
+  .active-sectors-panel {
+    margin-bottom: 2rem;
 
-    input {
-      flex: 1;
-      padding: 0.5rem;
-      border: 1px solid #333;
-      border-radius: 4px;
-      background: #16213e;
-      color: #e0e0e0;
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
 
-      &:focus {
-        outline: none;
-        border-color: #4caf50;
+      .panel-tag {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--neon-cyan);
       }
     }
 
-    button {
-      padding: 0.5rem 1rem;
-      background: #4caf50;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
+    .room-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.2rem;
+    }
+
+    .room-card-retro {
+      background: var(--bg-card);
+      border: 2px solid var(--steel-border);
+      border-radius: 6px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s ease;
 
       &:hover {
-        background: #388e3c;
+        border-color: var(--neon-cyan);
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), var(--glow-cyan);
+      }
+
+      .card-glow-bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--neon-cyan), var(--neon-fire-amber));
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+
+        .sector-id {
+          font-family: var(--font-arcade);
+          font-size: 0.75rem;
+          color: var(--text-white);
+        }
+
+        .sector-status {
+          font-family: var(--font-mono);
+          font-size: 0.75rem;
+          padding: 0.2rem 0.5rem;
+          border-radius: 3px;
+
+          &.waiting {
+            background: rgba(255, 183, 3, 0.15);
+            color: var(--neon-fire-amber);
+            border: 1px solid rgba(255, 183, 3, 0.4);
+          }
+
+          &.inprogress {
+            background: rgba(255, 51, 31, 0.2);
+            color: var(--neon-fire-red);
+            border: 1px solid rgba(255, 51, 31, 0.4);
+          }
+        }
+      }
+
+      .card-body {
+        margin-bottom: 1.2rem;
+
+        .map-detail,
+        .crew-detail {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.9rem;
+          margin-bottom: 0.4rem;
+
+          .detail-label {
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+          }
+
+          .detail-value {
+            color: var(--text-white);
+            font-weight: 600;
+          }
+
+          .detail-counter {
+            color: var(--neon-cyan);
+            font-family: var(--font-mono);
+          }
+        }
+      }
+
+      .card-actions {
+        button {
+          width: 100%;
+        }
+      }
+    }
+
+    .empty-sectors {
+      grid-column: 1 / -1;
+      background: var(--bg-card);
+      border: 2px dashed var(--steel-border);
+      border-radius: 8px;
+      padding: 3rem;
+      text-align: center;
+
+      .empty-icon {
+        font-size: 2.5rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .empty-title {
+        font-family: var(--font-arcade);
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        margin-bottom: 0.5rem;
+      }
+
+      .empty-desc {
+        color: var(--text-dim);
+        font-size: 0.9rem;
+      }
+    }
+  }
+
+  /* Telemetry Terminal Footer */
+  .telemetry-terminal {
+    background: var(--bg-surface);
+    border: 1px solid var(--steel-border);
+    border-radius: 6px;
+    padding: 0.8rem 1.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+
+    .terminal-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--neon-green);
+      font-size: 0.75rem;
+      margin-bottom: 0.5rem;
+
+      .terminal-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--neon-green);
+        box-shadow: var(--glow-green);
+      }
+    }
+
+    .terminal-entries {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+
+      .telemetry-entry {
+        background: rgba(255, 255, 255, 0.03);
+        padding: 0.2rem 0.6rem;
+        border-radius: 3px;
+
+        .entry-ep {
+          color: var(--text-main);
+        }
+
+        .entry-ms {
+          color: var(--neon-fire-amber);
+          margin-left: 0.3rem;
+
+          &.fast {
+            color: var(--neon-green);
+          }
+        }
+      }
+    }
+  }
+}
+
+/* --- Screen 3: Joined In-Room Barracks / Command Center --- */
+.citadel-barracks-lobby {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 1.5rem;
+  max-width: 1200px;
+  height: calc(100vh - 3rem);
+  margin: 1.5rem auto;
+  padding: 0 1.5rem;
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--steel-border);
+    padding-bottom: 0.8rem;
+    margin-bottom: 1.2rem;
+
+    .panel-title {
+      font-family: var(--font-arcade);
+      font-size: 0.85rem;
+      color: var(--text-white);
+    }
+  }
+
+  /* Left Column: Barracks Squadron */
+  .barracks-panel {
+    background: var(--bg-card);
+    border: 2px solid var(--steel-border);
+    border-radius: 8px;
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+
+    .squad-counter {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--neon-cyan);
+      background: rgba(0, 240, 255, 0.15);
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+    }
+
+    .squad-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      overflow-y: auto;
+      margin-bottom: 1rem;
+
+      .squad-member {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        background: var(--bg-surface);
+        border: 1px solid var(--steel-border);
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+        transition: all 0.15s ease;
+
+        &.slot-0 .tank-mini-icon { color: #e85d04; }
+        &.slot-1 .tank-mini-icon { color: #00b4d8; }
+        &.slot-2 .tank-mini-icon { color: #38b000; }
+        &.slot-3 .tank-mini-icon { color: #b5179e; }
+
+        .member-tank-badge {
+          width: 32px;
+          height: 32px;
+          background: var(--bg-card-elevated);
+          border: 1px solid var(--steel-border);
+          border-radius: 4px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.1rem;
+        }
+
+        .member-meta {
+          display: flex;
+          flex-direction: column;
+
+          .member-name {
+            font-family: var(--font-hud);
+            font-size: 1rem;
+            color: var(--text-white);
+          }
+
+          .member-state {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--neon-green);
+          }
+        }
+      }
+
+      .empty-squad {
+        font-family: var(--font-mono);
+        color: var(--text-dim);
+        text-align: center;
+        padding: 2rem 0;
+      }
+    }
+
+    .readiness-banner {
+      margin-bottom: 1.2rem;
+
+      .ready-alert {
+        background: rgba(255, 111, 0, 0.2);
+        border: 1px solid var(--neon-fire-orange);
+        color: var(--neon-fire-amber);
+        font-family: var(--font-arcade);
+        font-size: 0.7rem;
+        text-align: center;
+        padding: 0.8rem;
+        border-radius: 4px;
+      }
+
+      .waiting-alert {
+        background: rgba(255, 183, 3, 0.1);
+        border: 1px dashed rgba(255, 183, 3, 0.3);
+        color: var(--neon-fire-amber);
+        font-family: var(--font-hud);
+        font-size: 0.85rem;
+        text-align: center;
+        padding: 0.75rem;
+        border-radius: 4px;
+      }
+    }
+
+    .barracks-action {
+      .full-width {
+        width: 100%;
+      }
+    }
+  }
+
+  /* Right Column: Tactical Comms Terminal */
+  .tactical-comms-panel {
+    background: var(--bg-card);
+    border: 2px solid var(--steel-border);
+    border-radius: 8px;
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+
+    .comms-tag {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--neon-green);
+    }
+
+    .comms-log {
+      flex: 1;
+      background: var(--bg-surface);
+      border: 1px solid var(--steel-border);
+      border-radius: 6px;
+      padding: 1rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+
+      .comms-line {
+        line-height: 1.4;
+
+        .comms-sender {
+          color: var(--neon-cyan);
+          margin-right: 0.4rem;
+          font-weight: bold;
+        }
+
+        .comms-text {
+          color: var(--text-main);
+        }
+      }
+
+      .empty-comms {
+        color: var(--text-dim);
+        text-align: center;
+        padding: 3rem 0;
+      }
+    }
+
+    .comms-input-bar {
+      display: flex;
+      gap: 0.8rem;
+
+      .comms-input {
+        flex: 1;
       }
     }
   }

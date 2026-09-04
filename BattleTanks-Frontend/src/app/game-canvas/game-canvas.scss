@@ -1,101 +1,275 @@
-.game-toolbar {
+/* =========================================================
+   BOWSER'S CITADEL ARCADE COMBAT ARENA STYLES
+   ========================================================= */
+
+.battlefield-screen {
+  max-width: 1280px;
+  margin: 1rem auto;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Header Toolbar */
+.battlefield-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
+  justify-content: space-between;
+  background: var(--bg-card);
+  border: 2px solid var(--steel-border);
+  border-radius: 6px;
+  padding: 0.75rem 1.25rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 
-  button {
-    background: #a11;
-    color: #fff;
-    border: none;
-    border-radius: 4px;
-    padding: 0.4rem 0.9rem;
-    cursor: pointer;
-    font-family: 'Courier New', monospace;
-
-    &:hover {
-      background: #c22;
-    }
-  }
-
-  .latency {
-    color: #ccc;
-    font-family: 'Courier New', monospace;
-    font-size: 0.85rem;
-  }
-}
-
-.chat-overlay {
-  max-width: 800px;
-  margin: 0.75rem auto 0;
-  background: #1a1a1a;
-  border: 3px solid #555;
-  border-radius: 4px;
-  padding: 0.5rem 0.75rem;
-  color: #eee;
-  font-family: 'Courier New', monospace;
-
-  h4 {
-    margin: 0 0 0.35rem;
-    color: #ffcc00;
-  }
-
-  .messages {
-    max-height: 120px;
-    overflow-y: auto;
-    font-size: 0.85rem;
-  }
-
-  .msg {
-    margin-bottom: 0.15rem;
-  }
-
-  .empty {
-    color: #888;
-  }
-
-  .chat-input {
+  .toolbar-brand {
     display: flex;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
+    align-items: center;
+    gap: 0.75rem;
 
-    input {
-      flex: 1;
+    .arcade-badge {
+      font-family: var(--font-arcade);
+      font-size: 0.6rem;
+      background: var(--neon-fire-red);
+      color: #fff;
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+      letter-spacing: 0.08em;
+    }
+
+    .zone-title {
+      font-family: var(--font-arcade);
+      font-size: 0.85rem;
+      color: var(--neon-fire-amber);
+      text-shadow: 0 0 10px rgba(255, 183, 3, 0.4);
+    }
+  }
+
+  .toolbar-telemetry {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+
+    .telemetry-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--steel-border);
+      border-radius: 4px;
+      padding: 0.35rem 0.75rem;
+
+      .pill-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #e63946;
+
+        &.fast {
+          background: var(--neon-green);
+          box-shadow: var(--glow-green);
+        }
+
+        &.mqtt.connected {
+          background: var(--neon-cyan);
+          box-shadow: var(--glow-cyan);
+        }
+      }
+
+      .pill-label {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .pill-val {
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        color: var(--text-white);
+      }
+    }
+  }
+
+  .btn-sm {
+    padding: 0.5rem 0.9rem;
+    font-size: 0.65rem;
+  }
+}
+
+/* Arena Layout: Canvas + Tactical Sidebar */
+.battlefield-arena {
+  display: grid;
+  grid-template-columns: 820px 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+/* Arcade Cabinet Bezel */
+.arcade-monitor-bezel {
+  background: linear-gradient(180deg, #1c2033 0%, #101320 100%);
+  border: 4px solid var(--steel-border);
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow: 
+    0 10px 30px rgba(0, 0, 0, 0.7),
+    inset 0 0 15px rgba(0, 0, 0, 0.8),
+    0 0 20px rgba(255, 75, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  .monitor-glass {
+    border: 3px solid #000;
+    border-radius: 4px;
+    background: #000;
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.9);
+
+    .combat-canvas {
+      display: block;
+      background: #0a0c14;
+      image-rendering: pixelated;
+    }
+  }
+
+  .monitor-controls-hint {
+    margin-top: 0.6rem;
+    font-family: var(--font-arcade);
+    font-size: 0.6rem;
+    color: var(--neon-fire-amber);
+    letter-spacing: 0.05em;
+    text-align: center;
+  }
+}
+
+/* Tactical Sidebar */
+.tactical-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  .panel-tag {
+    font-family: var(--font-arcade);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--steel-border);
+    padding-bottom: 0.4rem;
+    margin-bottom: 0.6rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* Squadron HUD */
+  .squadron-hud-panel {
+    background: var(--bg-card);
+    border: 2px solid var(--steel-border);
+    border-radius: 6px;
+    padding: 0.9rem;
+
+    .hud-roster {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+  }
+
+  /* Combat Comms Terminal */
+  .combat-comms-panel {
+    background: var(--bg-card);
+    border: 2px solid var(--steel-border);
+    border-radius: 6px;
+    padding: 0.9rem;
+    display: flex;
+    flex-direction: column;
+
+    .comms-messages {
+      background: var(--bg-surface);
+      border: 1px solid var(--steel-border);
+      border-radius: 4px;
+      padding: 0.6rem;
+      height: 140px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      margin-bottom: 0.6rem;
+
+      .msg-line {
+        line-height: 1.35;
+
+        .msg-author {
+          color: var(--neon-cyan);
+          margin-right: 0.35rem;
+        }
+
+        .msg-body {
+          color: var(--text-main);
+        }
+      }
+
+      .empty-feed {
+        color: var(--text-dim);
+        font-style: italic;
+        text-align: center;
+        padding: 2.5rem 0;
+      }
+    }
+
+    .comms-bar {
+      display: flex;
+      gap: 0.5rem;
+
+      .input-sm {
+        flex: 1;
+        padding: 0.4rem 0.7rem;
+        font-size: 0.85rem;
+      }
+
+      .btn-sm {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.6rem;
+      }
+    }
+  }
+
+  /* MQTT Telemetry Feed */
+  .mqtt-telemetry-feed {
+    background: var(--bg-card);
+    border: 2px solid var(--steel-border);
+    border-radius: 6px;
+    padding: 0.9rem;
+
+    .telemetry-log {
+      background: var(--bg-surface);
+      border: 1px solid var(--steel-border);
+      border-radius: 4px;
+      padding: 0.6rem;
+      max-height: 110px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+
+      .telemetry-line {
+        display: flex;
+        justify-content: space-between;
+        color: var(--neon-green);
+
+        .telemetry-latency {
+          color: var(--neon-fire-amber);
+        }
+      }
+
+      .empty-feed {
+        color: var(--text-dim);
+        font-style: italic;
+        text-align: center;
+        padding: 1.5rem 0;
+      }
     }
   }
 }
-
-.mqtt-feed {
-  max-width: 800px;
-  margin: 0.75rem auto;
-  background: #16213e;
-  border: 1px solid #555;
-  border-radius: 4px;
-  padding: 0.5rem 0.75rem;
-  color: #eee;
-  font-family: 'Courier New', monospace;
-
-  h4,
-  p {
-    margin: 0 0 0.3rem;
-  }
-  h4 {
-    color: #00b4d8;
-  }
-  p {
-    font-size: 0.8rem;
-  }
-  .empty {
-    color: #888;
-  }
-}
-
-.hud {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  margin-top: 1rem;
-  font-family: 'Courier New', monospace;
-}
-

@@ -1,27 +1,168 @@
-.profile-page {
-  max-width: 400px;
-  margin: 2rem auto;
-  color: #eee;
-  font-family: 'Courier New', monospace;
+.arcade-page-container {
+  max-width: 680px;
+  margin: 2.5rem auto;
+  padding: 0 1.5rem;
 
-  a {
-    color: #ffcc00;
-    text-decoration: none;
+  .arcade-card-wrapper {
+    background: var(--bg-card);
+    border: 3px solid var(--steel-border);
+    border-radius: 8px;
+    padding: 2rem;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6), 0 0 15px rgba(255, 110, 0, 0.15);
+
+    .card-top-nav {
+      margin-bottom: 1.5rem;
+
+      .btn-sm {
+        font-size: 0.62rem;
+        padding: 0.5rem 0.9rem;
+      }
+    }
+
+    .arcade-page-header {
+      text-align: center;
+      margin-bottom: 2rem;
+
+      .header-icon {
+        font-size: 2.8rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .header-title {
+        font-family: var(--font-arcade);
+        font-size: 1.4rem;
+        color: var(--neon-fire-amber);
+        text-shadow: 0 0 15px rgba(255, 183, 3, 0.6);
+        margin-bottom: 0.5rem;
+      }
+
+      .header-subtitle {
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        letter-spacing: 0.1em;
+      }
+    }
+
+    .state-message {
+      font-family: var(--font-arcade);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 3rem 1rem;
+    }
+
+    .arcade-alert-error {
+      background: rgba(255, 51, 31, 0.15);
+      border: 1px solid var(--neon-fire-red);
+      color: #ff857a;
+      padding: 1rem;
+      text-align: center;
+      border-radius: 4px;
+    }
+
+    .dossier-cabinet {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+
+      .dossier-id-card {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        background: var(--bg-surface);
+        border: 2px solid var(--steel-border);
+        border-radius: 6px;
+        padding: 1.25rem;
+
+        .pilot-avatar {
+          width: 60px;
+          height: 60px;
+          background: var(--bg-card-elevated);
+          border: 2px solid var(--neon-fire-amber);
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 2rem;
+          box-shadow: 0 0 10px rgba(255, 183, 3, 0.3);
+        }
+
+        .pilot-identity {
+          display: flex;
+          flex-direction: column;
+
+          .rank-title {
+            font-family: var(--font-arcade);
+            font-size: 0.65rem;
+            color: var(--neon-cyan);
+            letter-spacing: 0.1em;
+          }
+
+          .pilot-callsign {
+            font-family: var(--font-hud);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-white);
+            margin: 0.2rem 0;
+          }
+
+          .pilot-email {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+          }
+        }
+      }
+
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+
+        .metric-box {
+          background: var(--bg-surface);
+          border: 1px solid var(--steel-border);
+          border-radius: 6px;
+          padding: 1.2rem;
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+
+          .metric-label {
+            font-family: var(--font-arcade);
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+          }
+
+          .metric-value {
+            font-family: var(--font-mono);
+            font-size: 1.4rem;
+            color: var(--text-white);
+          }
+
+          &.highlight-gold {
+            border-color: rgba(255, 183, 3, 0.4);
+            background: rgba(255, 183, 3, 0.05);
+
+            .metric-value {
+              color: var(--neon-fire-amber);
+              text-shadow: 0 0 10px rgba(255, 183, 3, 0.4);
+            }
+          }
+
+          &.highlight-cyan {
+            border-color: rgba(0, 240, 255, 0.4);
+            background: rgba(0, 240, 255, 0.05);
+
+            .metric-value {
+              color: var(--neon-cyan);
+              text-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+            }
+          }
+        }
+      }
+    }
   }
-
-  h2 {
-    color: #ffcc00;
-  }
-}
-
-.profile-card {
-  background: #1a1a1a;
-  border: 3px solid #555;
-  border-radius: 4px;
-  padding: 1rem 1.5rem;
-  margin-top: 1rem;
-}
-
-.error {
-  color: #f44336;
 }

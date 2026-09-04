@@ -1,18 +1,59 @@
-<div class="profile-page">
-  <a routerLink="/">← Volver</a>
-  <h2>Mi Perfil</h2>
-
-  @if (loading()) {
-    <p>Cargando...</p>
-  } @else if (error()) {
-    <p class="error">{{ error() }}</p>
-  } @else if (profile(); as p) {
-    <div class="profile-card">
-      <p><strong>Usuario:</strong> {{ p.username }}</p>
-      <p><strong>Email:</strong> {{ p.email }}</p>
-      <p><strong>Partidas jugadas:</strong> {{ p.gamesPlayed }}</p>
-      <p><strong>Victorias:</strong> {{ p.wins }}</p>
-      <p><strong>Puntaje total:</strong> {{ p.totalScore }}</p>
+<div class="arcade-page-container">
+  <div class="arcade-card-wrapper">
+    <div class="card-top-nav">
+      <a routerLink="/" class="btn-arcade btn-sm">
+        <span>◀ RETURN TO LOBBY</span>
+      </a>
     </div>
-  }
+
+    <header class="arcade-page-header">
+      <div class="header-icon">🎖</div>
+      <h1 class="header-title">COMMANDER DOSSIER</h1>
+      <p class="header-subtitle">PILOT SERVICE RECORD & COMBAT METRICS</p>
+    </header>
+
+    @if (loading()) {
+      <div class="state-message">
+        <span class="blink">ACCESSING MILITARY DATABASE...</span>
+      </div>
+    } @else if (error()) {
+      <div class="arcade-alert-error">
+        <span>⚠ {{ error() }}</span>
+      </div>
+    } @else if (profile(); as p) {
+      <div class="dossier-cabinet">
+        <div class="dossier-id-card">
+          <div class="pilot-avatar">
+            <span class="avatar-icon">🛡</span>
+          </div>
+          <div class="pilot-identity">
+            <span class="rank-title">TANK COMMANDER</span>
+            <h2 class="pilot-callsign">{{ p.username }}</h2>
+            <span class="pilot-email">{{ p.email }}</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-label">SORTIES DEPLOYED</span>
+            <strong class="metric-value">{{ p.gamesPlayed }}</strong>
+          </div>
+          <div class="metric-box highlight-gold">
+            <span class="metric-label">VICTORIES WON</span>
+            <strong class="metric-value">{{ p.wins }}</strong>
+          </div>
+          <div class="metric-box highlight-cyan">
+            <span class="metric-label">TOTAL COMBAT SCORE</span>
+            <strong class="metric-value">{{ p.totalScore }} PTS</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">WIN RATIO</span>
+            <strong class="metric-value">
+              {{ p.gamesPlayed > 0 ? (p.wins / p.gamesPlayed * 100 | number:'1.0-0') : 0 }}%
+            </strong>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
 </div>

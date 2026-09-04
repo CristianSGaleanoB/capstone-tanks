@@ -1,105 +1,240 @@
 @if (!authed()) {
-  <div class="join-screen">
-    <h2>Battle Tanks</h2>
-    <div class="join-form">
-      <button (click)="login()">Iniciar sesión con Keycloak</button>
+  <div class="arcade-intro">
+    <div class="cabinet-marquee">
+      <div class="marquee-tag">★ COIN-OP CLASSIC ★</div>
+      <h1 class="marquee-title">BATTLE TANKS</h1>
+      <div class="marquee-subtitle">BOWSER'S CITADEL EDITION</div>
+    </div>
+
+    <div class="tank-showcase">
+      <div class="pixel-tank-graphic">
+        <div class="tank-turret"></div>
+        <div class="tank-body"></div>
+        <div class="tank-treads left"></div>
+        <div class="tank-treads right"></div>
+      </div>
+      <div class="coin-prompt">
+        <span class="blink">CREDIT 00</span> · INSERT COIN TO PLAY
+      </div>
+    </div>
+
+    <div class="auth-action">
+      <button class="btn-arcade btn-fire-glow" (click)="login()">
+        <span class="btn-icon">▶</span>
+        <span>PRESS START / LOGIN WITH KEYCLOAK</span>
+      </button>
+    </div>
+
+    <div class="arcade-footer-spec">
+      <span>NET 9 AUTHORITATIVE ENGINE</span> · <span>SIGNALR REAL-TIME</span> · <span>MQTT TACTICAL FEED</span>
     </div>
   </div>
 }
 
 @if (authed() && !joined()) {
-  <div class="rooms-screen">
-    <nav class="page-nav">
-      <a routerLink="/profile">Mi Perfil</a>
-      <a routerLink="/ranking">Ranking</a>
-    </nav>
-    <h2>Salas disponibles</h2>
+  <div class="citadel-lobby">
+    <!-- Top Commander Header Bar -->
+    <header class="lobby-header">
+      <div class="commander-badge">
+        <span class="status-indicator online"></span>
+        <span class="commander-label">PILOT ACTIVE:</span>
+        <strong class="commander-name">{{ playerName() || 'COMMANDER' }}</strong>
+      </div>
 
-    <div class="create-room">
-      <input
-        type="text"
-        placeholder="Nombre del mapa"
-        [value]="newRoomMap()"
-        #mapInput
-        (input)="newRoomMap.set(mapInput.value)"
-      />
-      <button (click)="createRoom()">Crear sala</button>
-    </div>
+      <nav class="arcade-nav">
+        <a routerLink="/profile" class="nav-link">
+          <span class="icon">🎖</span> MI PERFIL
+        </a>
+        <a routerLink="/ranking" class="nav-link">
+          <span class="icon">🏆</span> HALL OF FAME
+        </a>
+      </nav>
+    </header>
 
-    @if (roomError()) {
-      <p class="error">{{ roomError() }}</p>
-    }
+    <!-- Create Room / Mission Sector -->
+    <section class="mission-deploy-panel">
+      <div class="panel-header">
+        <h2 class="arcade-section-title">⚡ FORGE NEW BATTLE SECTOR</h2>
+        <span class="panel-tag">SECTOR BUILDER</span>
+      </div>
 
-    <div class="room-list">
-      @for (room of rooms(); track room.id) {
-        <div class="room-card">
-          <div>
-            <strong>Sala #{{ room.id }}</strong> · {{ room.mapName }}
-            <span class="room-status">{{ room.status }}</span>
-          </div>
-          <div>{{ room.playerCount }} / {{ room.maxPlayers }} jugadores</div>
-          <button (click)="joinRoom(room.id)">Unirse y entrar a la partida</button>
+      <div class="deploy-controls">
+        <div class="input-wrapper">
+          <span class="input-prefix">MAP //</span>
+          <input
+            type="text"
+            class="input-arcade"
+            placeholder="e.g. lava-keep-1"
+            [value]="newRoomMap()"
+            #mapInput
+            (input)="newRoomMap.set(mapInput.value)"
+          />
         </div>
-      } @empty {
-        <p class="empty">Todavía no hay salas. Crea la primera.</p>
-      }
-    </div>
+        <button class="btn-arcade btn-green" (click)="createRoom()">
+          <span>+ FORGE ROOM</span>
+        </button>
+      </div>
 
-    @if (benchmarks().length) {
-      <div class="benchmarks">
-        <h4>Tiempos de respuesta (últimas llamadas)</h4>
-        @for (b of benchmarks(); track $index) {
-          <p>{{ b.endpoint }}: {{ b.ms }} ms</p>
+      @if (roomError()) {
+        <div class="arcade-alert-error">
+          <span class="alert-icon">⚠</span>
+          <span>{{ roomError() }}</span>
+        </div>
+      }
+    </section>
+
+    <!-- Active Rooms Grid -->
+    <section class="active-sectors-panel">
+      <div class="panel-header">
+        <h2 class="arcade-section-title">ACTIVE CITADEL SECTORS</h2>
+        <span class="panel-tag">{{ rooms().length }} ACTIVE</span>
+      </div>
+
+      <div class="room-grid">
+        @for (room of rooms(); track room.id) {
+          <div class="room-card-retro">
+            <div class="card-glow-bar"></div>
+            <div class="card-header">
+              <span class="sector-id">SECTOR #{{ room.id }}</span>
+              <span class="sector-status" [class]="room.status.toLowerCase()">
+                ● {{ room.status }}
+              </span>
+            </div>
+
+            <div class="card-body">
+              <div class="map-detail">
+                <span class="detail-label">MAP:</span>
+                <span class="detail-value">{{ room.mapName }}</span>
+              </div>
+              <div class="crew-detail">
+                <span class="detail-label">CREW:</span>
+                <span class="detail-counter">
+                  <strong>{{ room.playerCount }}</strong> / {{ room.maxPlayers }} TANKS
+                </span>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <button class="btn-arcade btn-cyan" (click)="joinRoom(room.id)">
+                <span>DEPLOY TO SECTOR ▶</span>
+              </button>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-sectors">
+            <div class="empty-icon">🛡</div>
+            <p class="empty-title">NO ACTIVE BATTLE SECTORS DETECTED</p>
+            <p class="empty-desc">Forge the first citadel room above to start combat.</p>
+          </div>
         }
       </div>
+    </section>
+
+    <!-- Telemetry Benchmarks Terminal -->
+    @if (benchmarks().length) {
+      <footer class="telemetry-terminal">
+        <div class="terminal-header">
+          <span class="terminal-dot"></span>
+          <span>CITADEL TELEMETRY // SYSTEM RESPONSE BENCHMARK</span>
+        </div>
+        <div class="terminal-entries">
+          @for (b of benchmarks(); track $index) {
+            <span class="telemetry-entry">
+              <span class="entry-ep">{{ b.endpoint }}</span>:
+              <strong class="entry-ms" [class.fast]="b.ms < 40">{{ b.ms }}ms</strong>
+            </span>
+          }
+        </div>
+      </footer>
     }
   </div>
 }
 
 @if (joined()) {
-  <div class="lobby">
-    <aside class="player-list">
-      <button class="leave-button" (click)="leaveWaitingRoom()">Salir de la sala</button>
-      <h3>Players ({{ store.playerCount() }})</h3>
-      @for (player of store.players(); track player.name) {
-        <div class="player">
-          <span class="indicator"></span>
-          {{ player.name }}
-        </div>
-      } @empty {
-        <p class="empty">Waiting for players...</p>
-      }
+  <div class="citadel-barracks-lobby">
+    <!-- Barracks Left Column: Player Roster -->
+    <aside class="barracks-panel">
+      <div class="panel-header">
+        <h3 class="panel-title">SECTOR SQUADRON</h3>
+        <span class="squad-counter">{{ store.playerCount() }} / 4</span>
+      </div>
 
-      @if (store.gameStarted()) {
-        <p class="ready">Ready to battle!</p>
-      } @else {
-        <p class="waiting">Waiting for more players...</p>
-      }
-    </aside>
-
-    <section class="chat" aria-label="Room chat">
-      <h3>Chat</h3>
-      <div class="messages" aria-live="polite">
-        @for (msg of chatStore.messages(); track $index) {
-          <div class="msg">
-            <strong>{{ msg.playerName }}:</strong> {{ msg.message }}
+      <div class="squad-list">
+        @for (player of store.players(); track player.name; let i = $index) {
+          <div class="squad-member" [class]="'slot-' + i">
+            <div class="member-tank-badge">
+              <span class="tank-mini-icon">▲</span>
+            </div>
+            <div class="member-meta">
+              <strong class="member-name">{{ player.name }}</strong>
+              <span class="member-state">STATUS: ARMED & READY</span>
+            </div>
           </div>
         } @empty {
-          <p class="empty">No messages yet</p>
+          <div class="empty-squad">
+            <span class="blink">SEARCHING FOR SQUADRADONS...</span>
+          </div>
         }
       </div>
-      <div class="chat-input">
+
+      <div class="readiness-banner">
+        @if (store.gameStarted()) {
+          <div class="ready-alert pulse-fire">
+            <span>🔥 COMBAT IMMINENT! ENGAGING...</span>
+          </div>
+        } @else {
+          <div class="waiting-alert">
+            <span class="blink">●</span> AWAITING 2ND TANK TO COMMENCE BATTLE
+          </div>
+        }
+      </div>
+
+      <div class="barracks-action">
+        <button class="btn-arcade btn-danger full-width" (click)="leaveWaitingRoom()">
+          <span>✖ RETREAT / LEAVE ROOM</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Tactical Comms Right Column: Chat Terminal -->
+    <section class="tactical-comms-panel" aria-label="Tactical Comms Terminal">
+      <div class="panel-header">
+        <h3 class="panel-title">TACTICAL RADIO FREQUENCY</h3>
+        <span class="comms-tag">FREQ 142.82 MHz</span>
+      </div>
+
+      <div class="comms-log" aria-live="polite">
+        @for (msg of chatStore.messages(); track $index) {
+          <div class="comms-line">
+            <span class="comms-sender">[{{ msg.playerName }}]:</span>
+            <span class="comms-text">{{ msg.message }}</span>
+          </div>
+        } @empty {
+          <div class="empty-comms">
+            <span class="blink">_</span> RADIO SILENCE. TRANSMIT SECURE ORDERS TO SQUAD.
+          </div>
+        }
+      </div>
+
+      <div class="comms-input-bar">
         <input
           type="text"
+          class="input-arcade comms-input"
           maxlength="500"
-          placeholder="Type a message..."
-          aria-label="Chat message"
+          placeholder="Transmit order to squadron..."
+          aria-label="Comms Message"
           [value]="chatMessage()"
           #chatInput
           (input)="chatMessage.set(chatInput.value)"
           (keydown.enter)="sendMessage()"
         />
-        <button (click)="sendMessage()" [disabled]="!chatMessage().trim()">Send</button>
+        <button
+          class="btn-arcade btn-cyan"
+          (click)="sendMessage()"
+          [disabled]="!chatMessage().trim()"
+        >
+          <span>SEND ▶</span>
+        </button>
       </div>
     </section>
   </div>

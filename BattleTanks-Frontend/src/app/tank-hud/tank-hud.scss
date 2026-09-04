@@ -1,28 +1,152 @@
-.hud-card {
-  background: #1a1a1a;
-  border: 3px solid #555;
-  border-radius: 4px;
-  padding: 0.75rem 1rem;
-  color: #eee;
-  min-width: 140px;
+.hud-card-retro {
+  background: var(--bg-card);
+  border: 2px solid var(--steel-border);
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  transition: all 0.2s ease;
 
-  h4 {
-    margin: 0 0 0.5rem;
-    color: #ffcc00;
+  &.hurt {
+    border-color: var(--neon-fire-amber);
+    box-shadow: 0 0 10px rgba(255, 183, 3, 0.3);
   }
 
-  .hearts span {
-    color: #e63946;
-    font-size: 1.1rem;
+  &.destroyed {
+    opacity: 0.55;
+    filter: grayscale(0.7);
+    border-color: #555;
   }
 
-  .state.alive {
-    color: #4caf50;
+  .hud-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--steel-border);
+    padding-bottom: 0.4rem;
+    margin-bottom: 0.2rem;
+
+    .hud-tank-icon {
+      color: var(--neon-fire-orange);
+      font-size: 0.9rem;
+    }
+
+    .hud-pilot-name {
+      font-family: var(--font-hud);
+      font-size: 0.95rem;
+      color: var(--text-white);
+      font-weight: 700;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hud-state-badge {
+      font-family: var(--font-arcade);
+      font-size: 0.55rem;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+
+      &.alive {
+        background: rgba(57, 255, 20, 0.15);
+        color: var(--neon-green);
+        border: 1px solid rgba(57, 255, 20, 0.4);
+      }
+
+      &.hurt {
+        background: rgba(255, 183, 3, 0.2);
+        color: var(--neon-fire-amber);
+        border: 1px solid rgba(255, 183, 3, 0.5);
+      }
+
+      &.destroyed {
+        background: rgba(217, 4, 41, 0.25);
+        color: #ff4d6d;
+        border: 1px solid rgba(217, 4, 41, 0.5);
+      }
+    }
   }
-  .state.hurt {
-    color: #ff9800;
+
+  .hud-stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.82rem;
+
+    .stat-label {
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .hearts-meter {
+      display: flex;
+      gap: 0.2rem;
+
+      .heart-pixel {
+        color: #33384f;
+        font-size: 0.95rem;
+        transition: color 0.2s ease;
+
+        &.filled {
+          color: #ff3366;
+          text-shadow: 0 0 6px rgba(255, 51, 102, 0.8);
+        }
+      }
+    }
+
+    .ammo-meter {
+      display: flex;
+      gap: 0.25rem;
+
+      .ammo-shell {
+        color: #33384f;
+        font-size: 1rem;
+
+        &.ready {
+          color: var(--neon-fire-amber);
+          text-shadow: 0 0 6px rgba(255, 183, 3, 0.8);
+        }
+      }
+    }
+
+    &.score-row {
+      .hud-score-val {
+        font-family: var(--font-arcade);
+        font-size: 0.7rem;
+        color: var(--neon-cyan);
+        text-shadow: 0 0 6px rgba(0, 240, 255, 0.5);
+      }
+    }
   }
-  .state.destroyed {
-    color: #f44336;
+
+  .hud-buffs {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.2rem;
+
+    .buff-pill {
+      font-family: var(--font-arcade);
+      font-size: 0.55rem;
+      padding: 0.2rem 0.4rem;
+      border-radius: 3px;
+
+      &.invuln {
+        background: rgba(0, 240, 255, 0.2);
+        color: var(--neon-cyan);
+        border: 1px solid var(--neon-cyan);
+      }
+
+      &.ammo {
+        background: rgba(255, 214, 10, 0.2);
+        color: #ffd60a;
+        border: 1px solid #ffd60a;
+      }
+    }
   }
 }

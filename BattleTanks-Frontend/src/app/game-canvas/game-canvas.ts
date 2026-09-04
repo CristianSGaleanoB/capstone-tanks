@@ -17,6 +17,7 @@ import { ChatStore } from '../store/chat.store';
 import { LatencyStore } from '../store/latency.store';
 import { RoomService } from '../room.service';
 import { MqttPowerUpEventsStore } from '../store/mqtt-power-up-events.store';
+import { UpperCasePipe } from '@angular/common';
 import { TankHud } from '../tank-hud/tank-hud';
 import { drawTank } from './draw-tank';
 
@@ -34,7 +35,7 @@ const POWER_UP_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'app-game-canvas',
-  imports: [TankHud],
+  imports: [TankHud, UpperCasePipe],
   templateUrl: './game-canvas.html',
   styleUrl: './game-canvas.scss',
 })
@@ -47,7 +48,7 @@ export class GameCanvas implements OnDestroy {
   readonly latencyStore = inject(LatencyStore);
   readonly mqttPowerUpEventsStore = inject(MqttPowerUpEventsStore);
   readonly chatMessage = signal('');
-  private readonly gameService = inject(GameService);
+  readonly gameService = inject(GameService);
   private readonly mapStore = inject(MapStore);
   private readonly roomService = inject(RoomService);
 
@@ -141,16 +142,51 @@ export class GameCanvas implements OnDestroy {
       ctx.stroke();
     }
 
-    //walls
+    // Walls
     for (const [y, row] of this.mapStore.cells().entries()) {
       for (const [x, cell] of row.entries()) {
         if (cell === 0) continue;
         const px = x * 40;
         const py = y * 40;
-        ctx.fillStyle = cell === 1 ? '#666666' : '#a1662f';
-        ctx.fillRect(px, py, 40, 40);
-        ctx.strokeStyle = '#000';
-        ctx.strokeRect(px, py, 40, 40);
+
+        if (cell === 1) {
+          // Indestructible steel fortress wall with rivets
+          ctx.fillStyle = '#343a40';
+          ctx.fillRect(px, py, 40, 40);
+          ctx.strokeStyle = '#6c757d';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 2, py + 2, 36, 36);
+          // Steel rivets
+          ctx.fillStyle = '#ced4da';
+          ctx.fillRect(px + 5, py + 5, 3, 3);
+          ctx.fillRect(px + 32, py + 5, 3, 3);
+          ctx.fillRect(px + 5, py + 32, 3, 3);
+          ctx.fillRect(px + 32, py + 32, 3, 3);
+        } else {
+          // Destructible castle brick wall
+          ctx.fillStyle = '#9d0208';
+          ctx.fillRect(px, py, 40, 40);
+          ctx.strokeStyle = '#370617';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px, py, 40, 40);
+
+          // Brick pattern lines
+          ctx.strokeStyle = '#181a26';
+          ctx.beginPath();
+          ctx.moveTo(px, py + 13);
+          ctx.lineTo(px + 40, py + 13);
+          ctx.moveTo(px, py + 26);
+          ctx.lineTo(px + 40, py + 26);
+          ctx.moveTo(px + 20, py);
+          ctx.lineTo(px + 20, py + 13);
+          ctx.moveTo(px + 10, py + 13);
+          ctx.lineTo(px + 10, py + 26);
+          ctx.moveTo(px + 30, py + 13);
+          ctx.lineTo(px + 30, py + 26);
+          ctx.moveTo(px + 20, py + 26);
+          ctx.lineTo(px + 20, py + 40);
+          ctx.stroke();
+        }
       }
     }
 
@@ -181,10 +217,18 @@ export class GameCanvas implements OnDestroy {
       drawTank(ctx, player, now);
     }
 
-    // Bullets
+    // Bullets with plasma glow
     for (const bullet of this.bulletsStore.bullets()) {
-      ctx.fillStyle = '#ffff00';
-      ctx.fillRect(bullet.x * 40 + 17, bullet.y * 40 + 17, 6, 6);
+      const bx = bullet.x * 40 + 17;
+      const by = bullet.y * 40 + 17;
+      ctx.save();
+      ctx.fillStyle = '#ffea00';
+      ctx.shadowColor = '#ff5400';
+      ctx.shadowBlur = 8;
+      ctx.fillRect(bx, by, 6, 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx + 1, by + 1, 4, 4);
+      ctx.restore();
     }
   }
 

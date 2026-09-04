@@ -1,1 +1,235 @@
-/* You can add global styles to this file, and also import other style files */
+
+:root {
+  /* Typography */
+  --font-arcade: 'Press Start 2P', monospace;
+  --font-hud: 'Chakra Petch', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
+
+  /* Citadel / Lava Palette */
+  --bg-darkest: #07080c;
+  --bg-surface: #0f111a;
+  --bg-card: #171a29;
+  --bg-card-elevated: #202438;
+  --bg-card-hover: #282d46;
+
+  /* Neon & Energy Accents */
+  --neon-fire-red: #ff331f;
+  --neon-fire-orange: #ff6f00;
+  --neon-fire-amber: #ffb703;
+  --neon-green: #39ff14;
+  --neon-cyan: #00f0ff;
+  --neon-purple: #b5179e;
+
+  /* Steel & Brick Castle Gradients */
+  --steel-border: #3d4361;
+  --steel-highlight: #5b6491;
+  --brick-mortar: #121420;
+
+  /* Text Colors */
+  --text-white: #ffffff;
+  --text-main: #e2e8f0;
+  --text-muted: #8b95b8;
+  --text-dim: #545d7a;
+
+  /* Box Shadows & Glows */
+  --glow-fire: 0 0 16px rgba(255, 111, 0, 0.45);
+  --glow-fire-intense: 0 0 24px rgba(255, 60, 0, 0.7), inset 0 0 12px rgba(255, 183, 3, 0.3);
+  --glow-green: 0 0 14px rgba(57, 255, 20, 0.4);
+  --glow-cyan: 0 0 14px rgba(0, 240, 255, 0.4);
+  --pixel-border: 2px solid var(--steel-border);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  background-color: var(--bg-darkest);
+  color: var(--text-main);
+  font-family: var(--font-hud);
+  line-height: 1.5;
+  overflow-x: hidden;
+  letter-spacing: 0.03em;
+}
+
+/* CRT Scanline and Vignette Background Texture */
+body.arcade-theme {
+  background-color: var(--bg-darkest);
+  background-image: 
+    radial-gradient(ellipse at 50% 10%, rgba(255, 75, 0, 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 90%, rgba(181, 23, 158, 0.08) 0%, transparent 50%),
+    linear-gradient(rgba(15, 17, 26, 0.85) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(15, 17, 26, 0.85) 2px, transparent 2px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+  background-attachment: fixed;
+  position: relative;
+}
+
+body.arcade-theme::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 2px,
+    rgba(0, 0, 0, 0.18) 3px,
+    rgba(0, 0, 0, 0.18) 4px
+  );
+  z-index: 9999;
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--steel-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--neon-fire-orange);
+}
+
+/* Arcade Typography Helpers */
+.arcade-font {
+  font-family: var(--font-arcade);
+}
+
+.hud-font {
+  font-family: var(--font-hud);
+}
+
+.mono-font {
+  font-family: var(--font-mono);
+}
+
+/* Global Arcade Buttons */
+.btn-arcade {
+  font-family: var(--font-arcade);
+  font-size: 0.72rem;
+  padding: 0.8rem 1.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-white);
+  background: linear-gradient(180deg, #ff5400 0%, #d00000 100%);
+  border: 2px solid #ffba08;
+  border-radius: 4px;
+  cursor: pointer;
+  position: relative;
+  box-shadow: 0 4px 0 #6a040f, 0 6px 12px rgba(255, 84, 0, 0.35);
+  transition: all 0.12s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-decoration: none;
+
+  &:hover {
+    background: linear-gradient(180deg, #ff7b00 0%, #e85d04 100%);
+    box-shadow: 0 4px 0 #6a040f, var(--glow-fire);
+    transform: translateY(-2px);
+  }
+
+  &:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #6a040f, 0 2px 6px rgba(255, 84, 0, 0.2);
+  }
+
+  &.btn-green {
+    background: linear-gradient(180deg, #38b000 0%, #007200 100%);
+    border-color: #70e000;
+    box-shadow: 0 4px 0 #004b23, 0 6px 12px rgba(56, 176, 0, 0.35);
+
+    &:hover {
+      background: linear-gradient(180deg, #70e000 0%, #38b000 100%);
+      box-shadow: 0 4px 0 #004b23, var(--glow-green);
+    }
+  }
+
+  &.btn-cyan {
+    background: linear-gradient(180deg, #00b4d8 0%, #0077b6 100%);
+    border-color: #90e0ef;
+    box-shadow: 0 4px 0 #03045e, 0 6px 12px rgba(0, 180, 216, 0.35);
+
+    &:hover {
+      background: linear-gradient(180deg, #48cae4 0%, #0096c7 100%);
+      box-shadow: 0 4px 0 #03045e, var(--glow-cyan);
+    }
+  }
+
+  &.btn-danger {
+    background: linear-gradient(180deg, #d90429 0%, #7f0014 100%);
+    border-color: #ef233c;
+    box-shadow: 0 4px 0 #3a0008, 0 6px 12px rgba(217, 4, 41, 0.35);
+
+    &:hover {
+      background: linear-gradient(180deg, #ef233c 0%, #99001a 100%);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+    filter: grayscale(0.8);
+  }
+}
+
+/* Global Arcade Inputs */
+.input-arcade {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  background: var(--bg-surface);
+  color: var(--text-white);
+  border: 2px solid var(--steel-border);
+  border-radius: 4px;
+  padding: 0.65rem 1rem;
+  transition: all 0.2s ease;
+  outline: none;
+
+  &::placeholder {
+    color: var(--text-dim);
+  }
+
+  &:focus {
+    border-color: var(--neon-fire-amber);
+    box-shadow: 0 0 10px rgba(255, 183, 3, 0.35);
+    background: var(--bg-card);
+  }
+}
+
+/* Keyframe Animations */
+@keyframes blink-glow {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 8px var(--neon-fire-orange)); }
+  50% { opacity: 0.55; filter: drop-shadow(0 0 2px var(--neon-fire-orange)); }
+}
+
+@keyframes lava-pulse {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(255, 75, 0, 0.35), inset 0 0 10px rgba(255, 120, 0, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(255, 110, 0, 0.6), inset 0 0 18px rgba(255, 180, 0, 0.35);
+  }
+}
+
+.blink {
+  animation: blink-glow 1.4s infinite;
+}

@@ -1,21 +1,43 @@
-<div class="hud-card">
-  <h4>{{ player().name }}</h4>
-  <p class="hearts">
-    @for (i of [1, 2, 3, 4, 5]; track i) {
-      <span>{{ i <= player().health ? '♥' : '♡' }}</span>
-    }
-  </p>
-  <p>Munición: {{ player().ammo }} / {{ player().maxAmmo }}</p>
-  <p>Puntos: {{ player().score }}</p>
-  @switch (player().tankState) {
-    @case ('alive') {
-      <p class="state alive">Vivo</p>
-    }
-    @case ('hurt') {
-      <p class="state hurt">Herido</p>
-    }
-    @case ('destroyed') {
-      <p class="state destroyed">Muerto</p>
-    }
+<div class="hud-card-retro" [class]="player().tankState">
+  <div class="hud-card-header">
+    <span class="hud-tank-icon">▲</span>
+    <h4 class="hud-pilot-name">{{ player().name }}</h4>
+    <span class="hud-state-badge" [class]="player().tankState">
+      {{ player().tankState | uppercase }}
+    </span>
+  </div>
+
+  <div class="hud-stat-row">
+    <span class="stat-label">ARMOR:</span>
+    <div class="hearts-meter">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <span class="heart-pixel" [class.filled]="i <= player().health">♥</span>
+      }
+    </div>
+  </div>
+
+  <div class="hud-stat-row">
+    <span class="stat-label">AMMO:</span>
+    <div class="ammo-meter">
+      @for (i of [1, 2, 3]; track i) {
+        <span class="ammo-shell" [class.ready]="i <= player().ammo">▮</span>
+      }
+    </div>
+  </div>
+
+  <div class="hud-stat-row score-row">
+    <span class="stat-label">SCORE:</span>
+    <strong class="hud-score-val">{{ player().score }} PTS</strong>
+  </div>
+
+  @if (player().invulnerabilityExpiresAt || player().ammoBoostExpiresAt) {
+    <div class="hud-buffs">
+      @if (player().invulnerabilityExpiresAt) {
+        <span class="buff-pill invuln">🛡 SHIELD</span>
+      }
+      @if (player().ammoBoostExpiresAt) {
+        <span class="buff-pill ammo">⚡ BOOST</span>
+      }
+    </div>
   }
 </div>
