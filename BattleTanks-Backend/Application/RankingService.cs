@@ -27,15 +27,17 @@ public class RankingService : IRankingService
             return cached;
         }
 
-        var fresh = await _context.Scores
+        var fresh = await _context.Players
             .AsNoTracking()
-            .OrderByDescending(s => s.Points)
+            .OrderByDescending(p => p.Wins)
+            .ThenByDescending(p => p.TotalScore)
             .Take(top)
-            .Select(s => new RankingEntry
+            .Select(p => new RankingEntry
             {
-                PlayerId = s.PlayerId,
-                PlayerName = s.Player != null ? s.Player.Username : string.Empty,
-                Points = s.Points
+                PlayerId = p.Id,
+                PlayerName = p.Username,
+                Wins = p.Wins,
+                Points = p.TotalScore
             })
             .ToListAsync();
 

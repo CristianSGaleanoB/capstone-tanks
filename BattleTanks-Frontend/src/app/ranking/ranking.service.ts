@@ -6,6 +6,7 @@ import { API_URL } from '../config';
 export interface RankingEntry {
   playerId: number;
   playerName: string;
+  wins: number;
   points: number;
   rank: number;
 }

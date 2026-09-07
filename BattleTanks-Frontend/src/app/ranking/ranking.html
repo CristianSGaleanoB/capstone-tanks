@@ -31,7 +31,7 @@
           <li class="table-header">
             <span class="col-rank">RANK</span>
             <span class="col-pilot">COMMANDER</span>
-            <span class="col-score">HIGH SCORE</span>
+            <span class="col-score">VICTORIES</span>
           </li>
           @for (entry of entries(); track entry.playerId; let i = $index) {
             <li class="table-row" [class.rank-gold]="i === 0" [class.rank-silver]="i === 1" [class.rank-bronze]="i === 2">
@@ -42,7 +42,7 @@
                 @else { #{{ i + 1 }} }
               </span>
               <span class="col-pilot">{{ entry.playerName }}</span>
-              <span class="col-score">{{ entry.points }} PTS</span>
+              <span class="col-score">{{ entry.wins }} WINS</span>
             </li>
           }
         </ol>

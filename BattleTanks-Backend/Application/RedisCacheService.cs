@@ -113,6 +113,7 @@ public class RankingEntry
 {
     public int PlayerId { get; set; }
     public string? PlayerName { get; set; }
+    public int Wins { get; set; }
     public int Points { get; set; }
     public int Rank { get; set; }
 }
