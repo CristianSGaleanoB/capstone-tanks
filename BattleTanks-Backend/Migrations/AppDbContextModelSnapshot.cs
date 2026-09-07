@@ -45,6 +45,11 @@ namespace BattleTanks_Backend.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Id");
+
+                    b.HasIndex("Status")
+                        .HasFilter("\"Status\" = 1");
+
                     b.ToTable("GameSessions");
                 });
 
@@ -79,7 +84,12 @@ namespace BattleTanks_Backend.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Id");
+
                     b.HasIndex("KeycloakId")
+                        .IsUnique();
+
+                    b.HasIndex("Username")
                         .IsUnique();
 
                     b.ToTable("Players");
@@ -104,9 +114,10 @@ namespace BattleTanks_Backend.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GameSessionId");
-
                     b.HasIndex("PlayerId");
+
+                    b.HasIndex("GameSessionId", "PlayerId")
+                        .IsUnique();
 
                     b.ToTable("RoomPlayers");
                 });
@@ -131,6 +142,11 @@ namespace BattleTanks_Backend.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PlayerId");
+
+                    b.HasIndex("Points")
+                        .IsDescending();
+
+                    b.HasIndex("RecordedAt");
 
                     b.ToTable("Scores");
                 });

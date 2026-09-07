@@ -16,25 +16,21 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Player indices
         modelBuilder.Entity<Player>().HasIndex(p => p.KeycloakId).IsUnique();
-        modelBuilder.Entity<Player>().HasIndex(p => p.Id); // PK lookup
-        modelBuilder.Entity<Player>().HasIndex(p => p.Username).IsUnique(); // Login
+        modelBuilder.Entity<Player>().HasIndex(p => p.Id);
+        modelBuilder.Entity<Player>().HasIndex(p => p.Username).IsUnique();
 
-        // GameSession indices
-        modelBuilder.Entity<GameSession>().HasIndex(gs => gs.Id); // PK lookup
+        modelBuilder.Entity<GameSession>().HasIndex(gs => gs.Id);
         modelBuilder.Entity<GameSession>()
             .HasIndex(gs => gs.Status)
-            .HasFilter($"\"{nameof(GameSession.Status)}\" = '{nameof(GameSessionStatus.InProgress)}'"); // Partial index
+            .HasFilter($"\"{nameof(GameSession.Status)}\" = {(int)GameSessionStatus.InProgress}");
 
-        // Score indices - Critical for ranking queries
         modelBuilder.Entity<Score>()
             .HasIndex(s => new { s.Points })
-            .IsDescending(); // B-tree DESC for ranking
-        modelBuilder.Entity<Score>().HasIndex(s => s.PlayerId); // Lookup by player
-        modelBuilder.Entity<Score>().HasIndex(s => s.RecordedAt); // Temporal queries
+            .IsDescending();
+        modelBuilder.Entity<Score>().HasIndex(s => s.PlayerId);
+        modelBuilder.Entity<Score>().HasIndex(s => s.RecordedAt);
 
-        // RoomPlayer indices
         modelBuilder.Entity<RoomPlayer>()
             .HasOne(rp => rp.GameSession)
             .WithMany(gs => gs.Players)
@@ -47,9 +43,8 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<RoomPlayer>()
             .HasIndex(rp => new { rp.GameSessionId, rp.PlayerId })
-            .IsUnique(); // Prevent duplicate player in same session
+            .IsUnique();
 
-        // Score foreign key
         modelBuilder.Entity<Score>()
             .HasOne(s => s.Player)
             .WithMany()
