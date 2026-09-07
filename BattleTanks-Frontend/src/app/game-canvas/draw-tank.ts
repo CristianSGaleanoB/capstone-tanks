@@ -8,10 +8,10 @@ const DIRECTION_VECTORS: Record<string, [number, number]> = {
 };
 
 const TANK_PALETTES = [
-  { main: '#ff9e00', accent: '#ff5400', dark: '#9d0208', tread: '#2b2d42' }, // Gold / Lava (Player 1)
-  { main: '#00b4d8', accent: '#0077b6', dark: '#03045e', tread: '#2b2d42' }, // Neon Cyan (Player 2)
-  { main: '#38b000', accent: '#007200', dark: '#004b23', tread: '#2b2d42' }, // Neon Green (Player 3)
-  { main: '#d90429', accent: '#99001a', dark: '#590d22', tread: '#2b2d42' }, // Crimson (Player 4)
+  { main: '#ff9e00', accent: '#ff5400', dark: '#9d0208', tread: '#2b2d42' },
+  { main: '#00b4d8', accent: '#0077b6', dark: '#03045e', tread: '#2b2d42' },
+  { main: '#38b000', accent: '#007200', dark: '#004b23', tread: '#2b2d42' },
+  { main: '#d90429', accent: '#99001a', dark: '#590d22', tread: '#2b2d42' },
 ];
 
 function getPlayerPalette(name: string) {
@@ -28,10 +28,7 @@ function isBuffActive(expiresAt: string | null, now: number): boolean {
   return new Date(expiresAt).getTime() > now;
 }
 
-/**
- * Draws an authentic 800x600 retro arcade tank with treads, hull, turret,
- * directional cannon, and buff auras.
- */
+
 export function drawTank(ctx: CanvasRenderingContext2D, player: Player, now: number): void {
   const px = player.x * 40;
   const py = player.y * 40;
@@ -40,7 +37,6 @@ export function drawTank(ctx: CanvasRenderingContext2D, player: Player, now: num
   const isInvuln = isBuffActive(player.invulnerabilityExpiresAt, now);
   const isAmmoBoost = isBuffActive(player.ammoBoostExpiresAt, now);
 
-  // Active Buff Energy Aura
   if (isInvuln || isAmmoBoost) {
     ctx.save();
     ctx.beginPath();
@@ -53,7 +49,6 @@ export function drawTank(ctx: CanvasRenderingContext2D, player: Player, now: num
     ctx.restore();
   }
 
-  // Tread details based on tank orientation
   const isVertical = player.direction === 'up' || player.direction === 'down';
 
   ctx.fillStyle = palette.tread;
@@ -61,26 +56,22 @@ export function drawTank(ctx: CanvasRenderingContext2D, player: Player, now: num
   ctx.lineWidth = 1;
 
   if (isVertical) {
-    // Left & Right Treads
     ctx.fillRect(px + 3, py + 3, 7, 34);
     ctx.strokeRect(px + 3, py + 3, 7, 34);
     ctx.fillRect(px + 30, py + 3, 7, 34);
     ctx.strokeRect(px + 30, py + 3, 7, 34);
 
-    // Tread lines
     ctx.fillStyle = '#1c1e2b';
     for (let ty = py + 6; ty < py + 34; ty += 6) {
       ctx.fillRect(px + 3, ty, 7, 2);
       ctx.fillRect(px + 30, ty, 7, 2);
     }
   } else {
-    // Top & Bottom Treads
     ctx.fillRect(px + 3, py + 3, 34, 7);
     ctx.strokeRect(px + 3, py + 3, 34, 7);
     ctx.fillRect(px + 3, py + 30, 34, 7);
     ctx.strokeRect(px + 3, py + 30, 34, 7);
 
-    // Tread lines
     ctx.fillStyle = '#1c1e2b';
     for (let tx = px + 6; tx < px + 34; tx += 6) {
       ctx.fillRect(tx, py + 3, 2, 7);
@@ -88,14 +79,12 @@ export function drawTank(ctx: CanvasRenderingContext2D, player: Player, now: num
     }
   }
 
-  // Main Tank Hull
   ctx.fillStyle = palette.main;
   ctx.fillRect(px + 8, py + 8, 24, 24);
   ctx.strokeStyle = palette.dark;
   ctx.lineWidth = 2;
   ctx.strokeRect(px + 8, py + 8, 24, 24);
 
-  // Turret Center Dome
   ctx.fillStyle = palette.accent;
   ctx.beginPath();
   ctx.arc(px + 20, py + 20, 7, 0, Math.PI * 2);
@@ -104,7 +93,6 @@ export function drawTank(ctx: CanvasRenderingContext2D, player: Player, now: num
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Cannon Barrel
   const barrelLength = 14;
   const [dx, dy] = DIRECTION_VECTORS[player.direction] || [0, -1];
 
@@ -122,7 +110,6 @@ export function drawTank(ctx: CanvasRenderingContext2D, player: Player, now: num
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  // Player Name Tag
   ctx.font = 'bold 10px "Chakra Petch", monospace';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#000000';

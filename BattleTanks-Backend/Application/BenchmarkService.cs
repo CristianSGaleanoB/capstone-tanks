@@ -30,7 +30,6 @@ public class BenchmarkService : IBenchmarkService
     {
         var times = new List<long>();
 
-        // Warmup
         for (int i = 0; i < WarmupIterations; i++)
         {
             _ = await _context.Scores
@@ -40,7 +39,6 @@ public class BenchmarkService : IBenchmarkService
                 .ToListAsync();
         }
 
-        // Measured iterations
         for (int i = 0; i < MeasuredIterations; i++)
         {
             var sw = Stopwatch.StartNew();
@@ -66,8 +64,6 @@ public class BenchmarkService : IBenchmarkService
 
     public async Task<BenchmarkResult> BenchmarkRankingQueryCachedAsync()
     {
-        // Warmup: first call is a cache miss (queries Postgres and populates Redis),
-        // every call after is a cache hit.
         await _rankingService.GetTopRankingAsync(10);
 
         var times = new List<long>();
@@ -100,7 +96,6 @@ public class BenchmarkService : IBenchmarkService
 
         var times = new List<long>();
 
-        // Warmup
         for (int i = 0; i < WarmupIterations; i++)
         {
             foreach (var id in playerIds)
@@ -111,7 +106,6 @@ public class BenchmarkService : IBenchmarkService
             }
         }
 
-        // Measured
         for (int i = 0; i < MeasuredIterations; i++)
         {
             var sw = Stopwatch.StartNew();
@@ -138,7 +132,6 @@ public class BenchmarkService : IBenchmarkService
 
     public async Task<BenchmarkResult> BenchmarkBulkInsertAsync(int recordCount)
     {
-        // Get existing player IDs to avoid FK constraint violations
         var existingPlayerIds = await _context.Players
             .Select(p => p.Id)
             .Take(10)
@@ -179,7 +172,6 @@ public class BenchmarkService : IBenchmarkService
             sw.Stop();
             times.Add(sw.ElapsedMilliseconds);
 
-            // Clean up for next iteration
             _context.Scores.RemoveRange(scores);
             await _context.SaveChangesAsync();
         }
