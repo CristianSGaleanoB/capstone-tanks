@@ -32,3 +32,4 @@ k6.exe
 
 BattleTanks-Backend/Tests/jmeter/report-html/
 BattleTanks-Backend/Tests/jmeter/report-1000-html/
+.playwright-mcp/
