@@ -29,7 +29,9 @@ export const appConfig: ApplicationConfig = {
         realm: 'battle-tanks',
         clientId: 'battle-tanks-frontend',
       },
-      initOptions: {},
+      initOptions: {
+        checkLoginIframe: false,
+      },
     }),
   ],
 };
