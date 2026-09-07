@@ -102,7 +102,7 @@ public sealed class MqttGameEventArchiveService(
                int.TryParse(topicParts[2], out var roomId) &&
                roomId == @event.RoomId &&
                topicParts[3] == @event.TopicCategory &&
-               (@event.TopicCategory == "power-ups" || @event.TopicCategory == "collisions");
+               (@event.TopicCategory == "power-ups" || @event.TopicCategory == "collisions" || @event.TopicCategory == "chat");
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)

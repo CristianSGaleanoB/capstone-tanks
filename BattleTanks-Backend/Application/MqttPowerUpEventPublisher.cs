@@ -34,8 +34,12 @@ public sealed record GameMqttEvent(
     int? X = null,
     int? Y = null,
     int? RemainingHealth = null,
-    bool? TargetDestroyed = null)
+    bool? TargetDestroyed = null,
+    string? Message = null)
 {
+    public static GameMqttEvent ChatMessage(int roomId, string playerName, string message) =>
+        new(Guid.NewGuid(), "chat.message", roomId, DateTimeOffset.UtcNow, "chat", PlayerName: playerName, Message: message);
+
     public static GameMqttEvent Spawned(int roomId, PowerUpState powerUp) =>
         new(Guid.NewGuid(), "power-up.spawned", roomId, DateTimeOffset.UtcNow, "power-ups", powerUp.Id, powerUp.Type, X: powerUp.X, Y: powerUp.Y);
 

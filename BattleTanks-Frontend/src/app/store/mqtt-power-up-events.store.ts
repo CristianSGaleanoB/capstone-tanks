@@ -9,7 +9,8 @@ export interface MqttGameEvent {
     | 'power-up.collected'
     | 'power-up.effect-ended'
     | 'tank.hit'
-    | 'tank.destroyed';
+    | 'tank.destroyed'
+    | 'chat.message';
   roomId: number;
   occurredAt: string;
   powerUpId?: string | null;
@@ -21,6 +22,7 @@ export interface MqttGameEvent {
   y: number | null;
   remainingHealth?: number | null;
   targetDestroyed?: boolean | null;
+  message?: string | null;
 }
 
 interface MqttPowerUpEventsState {
