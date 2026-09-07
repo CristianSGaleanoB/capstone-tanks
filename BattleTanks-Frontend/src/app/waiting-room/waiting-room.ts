@@ -141,14 +141,14 @@ export class WaitingRoom implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.joined()) {
+    if (this.joined() && !this.store.gameStarted()) {
       this.leaveWaitingRoom();
     }
   }
 
   @HostListener('window:beforeunload')
   onBeforeUnload(): void {
-    if (this.joined()) {
+    if (this.joined() && !this.store.gameStarted()) {
       this.leaveWaitingRoom();
     }
   }
