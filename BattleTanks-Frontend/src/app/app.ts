@@ -120,6 +120,10 @@ export class App implements OnInit {
       this.gameService.onPlayerMessage((playerName, message) => {
         this.chatStore.addMessage(playerName, message);
       });
+
+      this.gameService.onGameOver((winnerPlayerName, finalScores) => {
+        this.store.setWinner(winnerPlayerName, finalScores);
+      });
     });
   }
 }

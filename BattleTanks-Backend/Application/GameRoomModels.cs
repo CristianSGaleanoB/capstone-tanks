@@ -52,6 +52,8 @@ public record MoveResult(bool Accepted, int X, int Y, string Direction);
 
 public record BulletSpawnResult(BulletState Bullet, int RemainingAmmo);
 
+public record PlayerScore(string PlayerName, int Score);
+
 public record BulletTickResult(
     string BulletId,
     BulletOutcome Outcome,
@@ -61,7 +63,9 @@ public record BulletTickResult(
     bool WallDestroyed = false,
     string? HitPlayerName = null,
     int? HitPlayerHealth = null,
-    int? ShooterScore = null
+    int? ShooterScore = null,
+    string? GameOverWinnerPlayerName = null,
+    IReadOnlyList<PlayerScore>? FinalScores = null
 );
 
 public record AmmoRegenResult(string PlayerName, int Ammo);

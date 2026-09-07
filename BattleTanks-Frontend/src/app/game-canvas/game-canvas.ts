@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   effect,
   ElementRef,
   HostListener,
@@ -20,6 +21,8 @@ import { MqttPowerUpEventsStore } from '../store/mqtt-power-up-events.store';
 import { UpperCasePipe } from '@angular/common';
 import { TankHud } from '../tank-hud/tank-hud';
 import { drawTank } from './draw-tank';
+
+const GAME_OVER_AUTO_LEAVE_MS = 6_000;
 
 const POWER_UP_COLORS: Record<string, string> = {
   AmmoBoost: '#ffd60a',
@@ -51,14 +54,29 @@ export class GameCanvas implements OnDestroy {
   readonly gameService = inject(GameService);
   private readonly mapStore = inject(MapStore);
   private readonly roomService = inject(RoomService);
+  private gameOverTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+  readonly sortedFinalScores = computed(() =>
+    [...(this.store.finalScores() ?? [])].sort((a, b) => b.score - a.score),
+  );
 
   constructor() {
     effect(() => {
       this.draw();
     });
+
+    effect(() => {
+      if (this.store.winnerPlayerName() && this.gameOverTimeoutId === null) {
+        this.gameOverTimeoutId = setTimeout(() => this.leaveGame(), GAME_OVER_AUTO_LEAVE_MS);
+      }
+    });
   }
 
   ngOnDestroy(): void {
+    if (this.gameOverTimeoutId !== null) {
+      clearTimeout(this.gameOverTimeoutId);
+      this.gameOverTimeoutId = null;
+    }
     this.leaveGame();
   }
 
@@ -95,10 +113,13 @@ export class GameCanvas implements OnDestroy {
     ownerPlayerName?: string | null;
     hitPlayerName?: string | null;
     remainingHealth?: number | null;
+    message?: string | null;
     x: number | null;
     y: number | null;
   }): string {
     switch (event.eventType) {
+      case 'chat.message':
+        return `${event.playerName}: ${event.message}`;
       case 'power-up.spawned':
         return `Power-up ${event.type} apareció en (${event.x}, ${event.y}).`;
       case 'power-up.collected':
@@ -142,7 +163,6 @@ export class GameCanvas implements OnDestroy {
       ctx.stroke();
     }
 
-    // Walls
     for (const [y, row] of this.mapStore.cells().entries()) {
       for (const [x, cell] of row.entries()) {
         if (cell === 0) continue;
@@ -150,27 +170,23 @@ export class GameCanvas implements OnDestroy {
         const py = y * 40;
 
         if (cell === 1) {
-          // Indestructible steel fortress wall with rivets
           ctx.fillStyle = '#343a40';
           ctx.fillRect(px, py, 40, 40);
           ctx.strokeStyle = '#6c757d';
           ctx.lineWidth = 2;
           ctx.strokeRect(px + 2, py + 2, 36, 36);
-          // Steel rivets
           ctx.fillStyle = '#ced4da';
           ctx.fillRect(px + 5, py + 5, 3, 3);
           ctx.fillRect(px + 32, py + 5, 3, 3);
           ctx.fillRect(px + 5, py + 32, 3, 3);
           ctx.fillRect(px + 32, py + 32, 3, 3);
         } else {
-          // Destructible castle brick wall
           ctx.fillStyle = '#9d0208';
           ctx.fillRect(px, py, 40, 40);
           ctx.strokeStyle = '#370617';
           ctx.lineWidth = 1;
           ctx.strokeRect(px, py, 40, 40);
 
-          // Brick pattern lines
           ctx.strokeStyle = '#181a26';
           ctx.beginPath();
           ctx.moveTo(px, py + 13);
@@ -190,7 +206,6 @@ export class GameCanvas implements OnDestroy {
       }
     }
 
-    // Power-ups
     for (const powerUp of this.powerUpsStore.powerUps()) {
       const px = powerUp.x * 40;
       const py = powerUp.y * 40;
@@ -211,13 +226,11 @@ export class GameCanvas implements OnDestroy {
       ctx.textBaseline = 'alphabetic';
     }
 
-    // Players
     const now = Date.now();
     for (const player of this.store.players()) {
       drawTank(ctx, player, now);
     }
 
-    // Bullets with plasma glow
     for (const bullet of this.bulletsStore.bullets()) {
       const bx = bullet.x * 40 + 17;
       const by = bullet.y * 40 + 17;

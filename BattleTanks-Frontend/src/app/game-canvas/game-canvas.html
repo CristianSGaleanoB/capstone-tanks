@@ -32,6 +32,24 @@
     <main class="arcade-monitor-bezel">
       <div class="monitor-glass">
         <canvas #gameCanvas width="800" height="600" class="combat-canvas"></canvas>
+        @if (store.winnerPlayerName(); as winner) {
+          <div class="game-over-overlay">
+            <h2 class="game-over-title">GAME OVER</h2>
+            <p class="game-over-winner">🏆 {{ winner }} gana la partida</p>
+            <ol class="podium-list">
+              @for (entry of sortedFinalScores(); track entry.playerName; let i = $index) {
+                <li class="podium-row" [class.podium-winner]="entry.playerName === winner">
+                  <span class="podium-rank">#{{ i + 1 }}</span>
+                  <span class="podium-name">{{ entry.playerName }}</span>
+                  <span class="podium-score">{{ entry.score }} pts</span>
+                </li>
+              }
+            </ol>
+            <button class="btn-arcade btn-cyan" (click)="leaveGame()">
+              <span>VOLVER AL LOBBY</span>
+            </button>
+          </div>
+        }
       </div>
       <div class="monitor-controls-hint">
         <span>🎮 CONTROLS: W, A, S, D / ARROWS: MOVE · SPACE: FIRE TANK CANNON</span>

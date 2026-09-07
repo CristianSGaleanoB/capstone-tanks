@@ -4,6 +4,7 @@ public interface IGameRoomService
 {
     TankState JoinRoom(int roomId, string playerName);
     void LeaveRoom(int roomId, string playerName);
+    void CloseRoom(int roomId);
     MoveResult TryMoveTank(int roomId, string playerName, string direction);
     BulletSpawnResult? TrySpawnBullet(int roomId, string playerName);
     IReadOnlyList<BulletTickResult> AdvanceBullets(int roomId);

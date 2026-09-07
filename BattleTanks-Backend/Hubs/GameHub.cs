@@ -8,13 +8,12 @@ public class GameHub(
     IGameRoomService gameRoomService,
     IPlayerRepository playerRepository,
     RoomService roomService,
-    IRoomEventHistory eventHistory) : Hub
+    IRoomEventHistory eventHistory,
+    IGameEventPublisher gameEventPublisher,
+    ILogger<GameHub> logger) : Hub
 {
-    // connectionId -> playerName / roomId
     private static readonly ConcurrentDictionary<string, string> ConnectionToPlayer = new();
     private static readonly ConcurrentDictionary<string, int> ConnectionToRoomId = new();
-
-    // playerName -> connectionId  (so we can evict the previous connection on reconnect)
     private static readonly ConcurrentDictionary<string, string> PlayerToConnection = new();
 
     private static readonly object RoomOrderLock = new();
@@ -23,16 +22,15 @@ public class GameHub(
 
     public async Task<bool> JoinGame(string playerName, int roomId)
     {
+        logger.LogWarning("JoinGame ENTER player={Player} room={Room} conn={Conn}", playerName, roomId, Context.ConnectionId);
         var roomGroup = RoomGroupName(roomId);
 
-        // If this player already has a different active connection, evict it.
-        // This handles the refresh/new-tab scenario without blocking the new join.
         lock (RoomOrderLock)
         {
             if (PlayerToConnection.TryGetValue(playerName, out var oldConn) &&
                 oldConn != Context.ConnectionId)
             {
-                // Clean up the stale connection maps
+                logger.LogWarning("JoinGame EVICT player={Player} oldConn={OldConn} newConn={NewConn}", playerName, oldConn, Context.ConnectionId);
                 ConnectionToPlayer.TryRemove(oldConn, out _);
                 ConnectionToRoomId.TryRemove(oldConn, out _);
             }
@@ -50,10 +48,16 @@ public class GameHub(
         var player = await playerRepository.GetByUsernameAsync(playerName);
         if (player is not null)
         {
-            await roomService.JoinRoomAsync(roomId, player.Id);
+            var joinResult = await roomService.JoinRoomAsync(roomId, player.Id);
+            logger.LogWarning("JoinGame RoomService.JoinRoomAsync player={Player} outcome={Outcome}", playerName, joinResult.Outcome);
+        }
+        else
+        {
+            logger.LogWarning("JoinGame player={Player} NOT FOUND in Players table (GetByUsernameAsync returned null)", playerName);
         }
 
         var tanks = gameRoomService.GetTanks(roomId);
+        logger.LogWarning("JoinGame SNAPSHOT room={Room} tankCount={Count} tanks={Tanks}", roomId, tanks.Count, string.Join(",", tanks.Select(t => t.PlayerName)));
         var destroyedBlocks = gameRoomService.GetDestroyedBlocks(roomId);
         var powerUps = gameRoomService.GetPowerUps(roomId);
         await Clients.Caller.SendCoreAsync("GameStateSnapshot", [tanks, destroyedBlocks, powerUps]);
@@ -61,6 +65,7 @@ public class GameHub(
         await Clients.Caller.SendCoreAsync("GameEventHistory", [history]);
 
         await Clients.Group(roomGroup).SendCoreAsync("PlayerJoined", [tank]);
+        logger.LogWarning("JoinGame EXIT player={Player} room={Room} conn={Conn}", playerName, roomId, Context.ConnectionId);
 
         return true;
     }
@@ -109,11 +114,14 @@ public class GameHub(
             throw new HubException("Message must contain 1 to 500 non-whitespace characters.");
         }
 
+        gameEventPublisher.Publish(GameMqttEvent.ChatMessage(roomId, playerName, trimmedMessage));
+
         return Clients.Group(RoomGroupName(roomId)).SendCoreAsync("PlayerMessage", [playerName, trimmedMessage]);
     }
 
     public async Task LeaveGame()
     {
+        logger.LogWarning("LeaveGame CALLED conn={Conn}", Context.ConnectionId);
         var (playerName, roomId) = LeaveRoomState(Context.ConnectionId);
         if (playerName is null || roomId is null)
         {
@@ -133,6 +141,8 @@ public class GameHub(
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
+        logger.LogWarning(exception, "Connection {ConnectionId} disconnected", Context.ConnectionId);
+
         var (playerName, roomId) = LeaveRoomState(Context.ConnectionId);
 
         if (playerName is not null && roomId is not null)
@@ -154,10 +164,12 @@ public class GameHub(
         if (!ConnectionToPlayer.TryRemove(connectionId, out var playerName) ||
             !ConnectionToRoomId.TryRemove(connectionId, out var roomId))
         {
+            logger.LogWarning("LeaveRoomState NO-OP conn={Conn} (not found in maps)", connectionId);
             return (null, null);
         }
 
-        // Remove from reverse lookup only if this connection is still current
+        logger.LogWarning("LeaveRoomState REMOVING player={Player} room={Room} conn={Conn}", playerName, roomId, connectionId);
+
         lock (RoomOrderLock)
         {
             if (PlayerToConnection.TryGetValue(playerName, out var currentConn) &&

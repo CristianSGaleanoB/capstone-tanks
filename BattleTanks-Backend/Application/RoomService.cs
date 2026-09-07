@@ -132,6 +132,19 @@ public class RoomService
         }
     }
 
+    public async Task CloseRoomAsync(int roomId)
+    {
+        await LifecycleLock.WaitAsync();
+        try
+        {
+            await _sessionRepository.DeleteAsync(roomId);
+        }
+        finally
+        {
+            LifecycleLock.Release();
+        }
+    }
+
     public async Task<int> DeleteExpiredEmptyRoomsAsync()
     {
         await LifecycleLock.WaitAsync();

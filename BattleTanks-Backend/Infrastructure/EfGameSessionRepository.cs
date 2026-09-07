@@ -30,5 +30,8 @@ public class EfGameSessionRepository : IGameSessionRepository
                 !session.Players.Any())
             .ExecuteDeleteAsync();
 
+    public async Task DeleteAsync(int id) =>
+        await _context.GameSessions.Where(session => session.Id == id).ExecuteDeleteAsync();
+
     public Task SaveChangesAsync() => _context.SaveChangesAsync();
 }

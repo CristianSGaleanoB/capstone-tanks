@@ -7,7 +7,11 @@ using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddSignalR();
+builder.Services.AddSignalR(options =>
+{
+    options.KeepAliveInterval = TimeSpan.FromSeconds(10);
+    options.ClientTimeoutInterval = TimeSpan.FromSeconds(60);
+});
 
 builder.Services.AddCors(options =>
 {
@@ -24,10 +28,9 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+builder.Services.AddDbContextPool<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres")));
 
-// LB-9: MiniProfiler for backend profiling (queries, SignalR handlers, endpoints)
 builder.Services.AddMiniProfiler(options =>
 {
     options.RouteBasePath = "/profiler";
@@ -65,11 +68,11 @@ builder.Services.AddHostedService<MqttGameEventArchiveService>();
 builder.Services.AddHostedService<GameLoopBackgroundService>();
 builder.Services.AddHostedService<EmptyRoomCleanupBackgroundService>();
 
-// LB-7: Benchmarking and Caching
 builder.Services.AddScoped<IBenchmarkService, BenchmarkService>();
 builder.Services.AddScoped<IRedisCacheService, RedisCacheService>();
 builder.Services.AddScoped<IRankingCacheService, RankingCacheService>();
 builder.Services.AddScoped<IRankingService, RankingService>();
+builder.Services.AddScoped<IMatchResultService, MatchResultService>();
 builder.Services.AddScoped<ISessionCacheService, SessionCacheService>();
 
 var app = builder.Build();

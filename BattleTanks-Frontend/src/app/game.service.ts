@@ -67,7 +67,13 @@ export class GameService {
   joinGame(playerName: string, roomId: number): Promise<boolean> {
     this.currentRoomId = roomId;
     return this.hubConnection.invoke<boolean>('JoinGame', playerName, roomId).then((accepted) => {
-      if (accepted) this.mqttPowerUpFeed.startRoom(roomId);
+      if (accepted) {
+        try {
+          this.mqttPowerUpFeed.startRoom(roomId);
+        } catch (err) {
+          console.error('startRoom threw synchronously (isolated, did not break join)', err);
+        }
+      }
       return accepted;
     });
   }
@@ -179,6 +185,13 @@ export class GameService {
   onPlayerJoined(callback: (tank: TankSnapshot) => void): void {
     this.hubConnection.off('PlayerJoined');
     this.hubConnection.on('PlayerJoined', callback);
+  }
+
+  onGameOver(
+    callback: (winnerPlayerName: string, finalScores: { playerName: string; score: number }[]) => void,
+  ): void {
+    this.hubConnection.off('GameOver');
+    this.hubConnection.on('GameOver', callback);
   }
 
   sendMessage(message: string): Promise<boolean> {

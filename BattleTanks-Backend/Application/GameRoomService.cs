@@ -54,11 +54,20 @@ public class GameRoomService : IGameRoomService
 
             room.Tanks.Remove(playerName);
             room.Bullets.RemoveAll(b => b.OwnerPlayerName == playerName);
+            room.Finished = false;
 
             if (room.Tanks.Count == 0)
             {
                 _rooms.TryRemove(roomId, out _);
             }
+        }
+    }
+
+    public void CloseRoom(int roomId)
+    {
+        lock (_lock)
+        {
+            _rooms.TryRemove(roomId, out _);
         }
     }
 
@@ -195,9 +204,26 @@ public class GameRoomService : IGameRoomService
                         shooterScore = shooter.Score;
                     }
 
+                    string? gameOverWinner = null;
+                    IReadOnlyList<PlayerScore>? finalScores = null;
+
+                    if (!room.Finished && room.Tanks.Count >= 2)
+                    {
+                        var aliveTanks = room.Tanks.Values.Where(t => t.Health > 0).ToList();
+                        if (aliveTanks.Count == 1)
+                        {
+                            room.Finished = true;
+                            gameOverWinner = aliveTanks[0].PlayerName;
+                            finalScores = room.Tanks.Values
+                                .Select(t => new PlayerScore(t.PlayerName, t.Score))
+                                .ToList();
+                        }
+                    }
+
                     results.Add(new BulletTickResult(
                         bullet.Id, BulletOutcome.HitTank, nx, ny, bullet.OwnerPlayerName,
-                        HitPlayerName: hitTank.PlayerName, HitPlayerHealth: hitTank.Health, ShooterScore: shooterScore));
+                        HitPlayerName: hitTank.PlayerName, HitPlayerHealth: hitTank.Health, ShooterScore: shooterScore,
+                        GameOverWinnerPlayerName: gameOverWinner, FinalScores: finalScores));
                     continue;
                 }
 
@@ -435,5 +461,6 @@ public class GameRoomService : IGameRoomService
         public Dictionary<string, TankState> Tanks { get; } = new();
         public List<BulletState> Bullets { get; } = [];
         public List<PowerUpState> PowerUps { get; } = [];
+        public bool Finished { get; set; }
     }
 }

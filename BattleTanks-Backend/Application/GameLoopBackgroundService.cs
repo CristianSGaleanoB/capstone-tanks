@@ -6,7 +6,8 @@ namespace BattleTanks_Backend.Application;
 public class GameLoopBackgroundService(
     IGameRoomService gameRoomService,
     IHubContext<GameHub> hubContext,
-    IGameEventPublisher gameEventPublisher) : BackgroundService
+    IGameEventPublisher gameEventPublisher,
+    IServiceScopeFactory scopeFactory) : BackgroundService
 {
     private static readonly TimeSpan BulletTickInterval = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan AmmoRegenInterval = TimeSpan.FromSeconds(2);
@@ -138,7 +139,23 @@ public class GameLoopBackgroundService(
                 {
                     gameEventPublisher.Publish(GameMqttEvent.TankHit(roomId, result));
                 }
+                if (result.GameOverWinnerPlayerName is { } winnerPlayerName && result.FinalScores is not null)
+                {
+                    await group.SendCoreAsync("GameOver", [winnerPlayerName, result.FinalScores]);
+                    await FinishMatchAsync(roomId, winnerPlayerName, result.FinalScores);
+                }
                 break;
         }
+    }
+
+    private async Task FinishMatchAsync(int roomId, string winnerPlayerName, IReadOnlyList<PlayerScore> finalScores)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var matchResultService = scope.ServiceProvider.GetRequiredService<IMatchResultService>();
+        await matchResultService.RecordMatchResultAsync(winnerPlayerName, finalScores);
+
+        var roomService = scope.ServiceProvider.GetRequiredService<RoomService>();
+        await roomService.CloseRoomAsync(roomId);
+        gameRoomService.CloseRoom(roomId);
     }
 }

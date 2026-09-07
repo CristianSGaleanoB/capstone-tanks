@@ -34,12 +34,21 @@ export interface PlayerSnapshot {
   invulnerabilityExpiresAt?: string | null;
 }
 
+export interface FinalScore {
+  playerName: string;
+  score: number;
+}
+
 export interface GameState {
   players: Player[];
+  winnerPlayerName: string | null;
+  finalScores: FinalScore[] | null;
 }
 
 const initialState: GameState = {
   players: [],
+  winnerPlayerName: null,
+  finalScores: null,
 };
 
 function playerFromSnapshot(snapshot: PlayerSnapshot): Player {
@@ -140,8 +149,12 @@ export const GameStore = signalStore(
       });
     },
 
+    setWinner(playerName: string, finalScores: FinalScore[]): void {
+      patchState(store, { winnerPlayerName: playerName, finalScores });
+    },
+
     reset(): void {
-      patchState(store, { players: [] });
+      patchState(store, { players: [], winnerPlayerName: null, finalScores: null });
     },
   })),
 );
