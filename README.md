@@ -6,7 +6,7 @@ A real-time multiplayer tank battle game. Two or more players join a room, drive
 
 **Frontend**
 - Angular 21 (zoneless, signal-based components, `OnPush` change detection)
-- `@ngrx/signals` (`signalStore`) for reactive state — no classic NgRx actions/reducers
+- `@ngrx/signals` (`signalStore`) for reactive state: no classic NgRx actions/reducers
 - `keycloak-angular` for authentication
 - `@microsoft/signalr` client for the real-time game connection
 - `mqtt.js` for the browser-side MQTT telemetry feed
@@ -23,16 +23,16 @@ A real-time multiplayer tank battle game. Two or more players join a room, drive
 - MiniProfiler for request-level profiling
 
 **Infrastructure** (all via Docker Compose)
-- PostgreSQL 17 — primary data store (players, rooms, scores)
-- Redis 7 — ranking cache and room event history
-- Keycloak 26 — identity provider (OpenID Connect)
-- Eclipse Mosquitto 2 — MQTT broker (raw MQTT + WebSocket listener)
-- InfluxDB 1.8 + Grafana — load test metrics and dashboards
+- PostgreSQL 17: primary data store (players, rooms, scores)
+- Redis 7: ranking cache and room event history
+- Keycloak 26: identity provider (OpenID Connect)
+- Eclipse Mosquitto 2: MQTT broker (raw MQTT + WebSocket listener)
+- InfluxDB 1.8 + Grafana: load test metrics and dashboards
 
 **Load & performance testing**
-- k6 — SignalR and MQTT load tests (hand-rolled WebSocket/MQTT clients), plus HTTP scripts
-- Apache JMeter — Keycloak authentication load tests
-- Artillery — MQTT load test
+- k6: SignalR and MQTT load tests (hand-rolled WebSocket/MQTT clients), plus HTTP scripts
+- Apache JMeter: Keycloak authentication load tests
+- Artillery: MQTT load test
 
 ## Architecture
 
@@ -65,7 +65,7 @@ A real-time multiplayer tank battle game. Two or more players join a room, drive
               and the SignalR connection validate on every call.
 ```
 
-Real-time gameplay (movement, shooting, power-ups) never touches the database directly — it lives in an in-memory `GameRoomService` and is only persisted (as a match result: wins, total score) once a match actually ends. Room lifecycle (creating, joining, leaving a lobby) goes through the REST API and Postgres. Chat is delivered live over SignalR and, separately, published to MQTT so it gets archived in Redis alongside power-up and collision events for replay.
+Real-time gameplay (movement, shooting, power-ups) never touches the database directly: it lives in an in-memory `GameRoomService` and is only persisted (as a match result: wins, total score) once a match actually ends. Room lifecycle (creating, joining, leaving a lobby) goes through the REST API and Postgres. Chat is delivered live over SignalR and, separately, published to MQTT so it gets archived in Redis alongside power-up and collision events for replay.
 
 ## Prerequisites
 
@@ -135,26 +135,26 @@ The app is served at `http://localhost:4200`.
 
 The backend and the Docker infrastructure (Postgres, Redis, Keycloak, Mosquitto) must be running before any of these.
 
-**k6 — SignalR** (20 concurrent players joining a room, moving and shooting for ~3.5 min):
+**k6: SignalR** (20 concurrent players joining a room, moving and shooting for ~3.5 min):
 
 ```bash
 cd BattleTanks-Backend/Tests/k6
 k6 run signalr-load-test.js
 ```
 
-**k6 — MQTT** (up to 50 concurrent publishers on the power-up/collision topics for ~3.5 min; k6 auto-compiles the MQTT extension on first run):
+**k6: MQTT** (up to 50 concurrent publishers on the power-up/collision topics for ~3.5 min; k6 auto-compiles the MQTT extension on first run):
 
 ```bash
 k6 run mqtt-load-test.js
 ```
 
-**k6 — Redis-backed ranking endpoint** (hits the cached `/api/ranking` endpoint and writes latency to InfluxDB, for the Grafana alert):
+**k6: Redis-backed ranking endpoint** (hits the cached `/api/ranking` endpoint and writes latency to InfluxDB, for the Grafana alert):
 
 ```bash
 k6 run redis-ranking-latency.js
 ```
 
-**JMeter — Keycloak authentication** (100 concurrent logins against the real Keycloak token endpoint; opens a results file you can turn into an HTML dashboard):
+**JMeter: Keycloak authentication** (100 concurrent logins against the real Keycloak token endpoint; opens a results file you can turn into an HTML dashboard):
 
 ```bash
 cd ../jmeter
@@ -168,14 +168,14 @@ For the 1000-user version used in the benchmarking activity:
 jmeter -n -t auth-load-test-1000.jmx -l results-1000.jtl
 ```
 
-**Artillery — MQTT** (ramps 5 → 10 → 10 → 0 arrivals/sec over ~3.5 min against the Mosquitto broker):
+**Artillery: MQTT** (ramps 5 → 10 → 10 → 0 arrivals/sec over ~3.5 min against the Mosquitto broker):
 
 ```bash
 cd ../artillery
 artillery run mqtt-load-test.yml
 ```
 
-**Apache Bench alternative** — `ab` isn't installed in this environment (needs admin rights on Windows). `autocannon` is a drop-in equivalent for a quick HTTP load burst against the ranking endpoint:
+**Apache Bench alternative**: `ab` isn't installed in this environment (needs admin rights on Windows). `autocannon` is a drop-in equivalent for a quick HTTP load burst against the ranking endpoint:
 
 ```bash
 npx autocannon -c 50 -a 1000 http://localhost:5157/api/ranking
