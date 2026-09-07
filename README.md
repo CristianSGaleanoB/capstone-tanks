@@ -154,6 +154,12 @@ k6 run mqtt-load-test.js
 k6 run redis-ranking-latency.js
 ```
 
+**k6: Keycloak authentication** (ramps to 100 concurrent logins against the real token endpoint via the `battletanks-client` confidential client, writes latency to InfluxDB, feeds the "Auth p95 Latency" Grafana panel):
+
+```bash
+k6 run auth-load-test.js
+```
+
 **JMeter: Keycloak authentication** (100 concurrent logins against the real Keycloak token endpoint; opens a results file you can turn into an HTML dashboard):
 
 ```bash
@@ -175,11 +181,6 @@ cd ../artillery
 artillery run mqtt-load-test.yml
 ```
 
-**Apache Bench alternative**: `ab` isn't installed in this environment (needs admin rights on Windows). `autocannon` is a drop-in equivalent for a quick HTTP load burst against the ranking endpoint:
-
-```bash
-npx autocannon -c 50 -a 1000 http://localhost:5157/api/ranking
-```
 
 ## Project structure
 
